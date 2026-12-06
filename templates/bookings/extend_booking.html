@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Extend Your Stay{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Extend Your Stay</h1>
+    <p>Booking #{{ booking.pk }} — {{ booking.property.title }}</p>
+    <p>Current stay ends: {{ booking.end_date }}</p>
+    <p>Extension rent is calculated from the property's monthly rent. Payment must be captured before the extension is confirmed.</p>
+    <form method="post">
+        {% csrf_token %}
+        <label for="duration_months">Additional months</label>
+        <input id="duration_months" name="duration_months" type="number" min="1" value="1" required>
+        <button type="submit">Continue to Extension Payment</button>
+    </form>
+    <h2>Extension history</h2>
+    {% for extension in extensions %}
+        <article class="booking-card">
+            <p>Period starts: {{ extension.start_date }}</p>
+            <p>Duration: {{ extension.duration_months }} month(s)</p>
+            <p>Amount: ₹{{ extension.amount }}</p>
+            <p>Status: {{ extension.get_status_display }}</p>
+            {% if extension.status == "PENDING" %}
+                <form method="post" action="{% url 'payments:extension_initiate' extension.pk %}">
+                    {% csrf_token %}
+                    <button type="submit">Pay ₹{{ extension.amount }} to confirm</button>
+                </form>
+                <form method="post" action="{% url 'bookings:cancel_extension' extension.pk %}">
+                    {% csrf_token %}
+                    <button type="submit">Cancel unpaid extension</button>
+                </form>
+            {% endif %}
+        </article>
+    {% empty %}
+        <p>No extensions yet.</p>
+    {% endfor %}
+</section>
+{% endblock %}

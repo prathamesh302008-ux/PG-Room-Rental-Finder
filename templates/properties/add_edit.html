@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | PG Finder Maharashtra{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem;">
+  <div class="form-card form-card-wide">
+    <h2>{{ title }}</h2>
+    <p style="text-align: center; color: var(--text-muted); margin-bottom: 2rem;">List your PG, hostel, or room accommodation across Maharashtra.</p>
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <!-- SECTION 1: BASIC INFORMATION -->
+      <h3 style="font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem;">1. Basic Property Information</h3>
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label for="{{ form.name.id_for_label }}">Property Title / Name *</label>
+        <input type="text" name="name" id="{{ form.name.id_for_label }}" class="form-control" value="{{ form.name.value|default:'' }}" required placeholder="e.g. Executive Boys PG in Kothrud">
+        {% if form.name.errors %}<span style="color: var(--danger-color); font-size: 0.8rem;">{{ form.name.errors.0 }}</span>{% endif %}
+      </div>
+
+      <div class="form-grid-3" style="margin-bottom: 1rem;">
+        <div class="form-group">
+          <label for="{{ form.property_type.id_for_label }}">Property Type *</label>
+          <select name="property_type" id="{{ form.property_type.id_for_label }}" class="form-control" required>
+            {% for val, label in form.fields.property_type.choices %}
+              <option value="{{ val }}" {% if form.property_type.value == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.room_type.id_for_label }}">Room Type *</label>
+          <select name="room_type" id="{{ form.room_type.id_for_label }}" class="form-control" required>
+            {% for val, label in form.fields.room_type.choices %}
+              <option value="{{ val }}" {% if form.room_type.value == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.gender.id_for_label }}">Gender Preference *</label>
+          <select name="gender" id="{{ form.gender.id_for_label }}" class="form-control" required>
+            {% for val, label in form.fields.gender.choices %}
+              <option value="{{ val }}" {% if form.gender.value == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1.5rem;">
+        <label for="{{ form.description.id_for_label }}">Detailed Description *</label>
+        <textarea name="description" id="{{ form.description.id_for_label }}" class="form-control" rows="4" required placeholder="Describe rooms, nearby colleges/companies, connectivity, and meal facilities...">{{ form.description.value|default:'' }}</textarea>
+        {% if form.description.errors %}<span style="color: var(--danger-color); font-size: 0.8rem;">{{ form.description.errors.0 }}</span>{% endif %}
+      </div>
+
+      <!-- SECTION 2: MAHARASHTRA LOCATION -->
+      <h3 style="font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem;">2. Maharashtra Location Details</h3>
+
+      <div class="form-grid-3" style="margin-bottom: 1rem;">
+        <div class="form-group">
+          <label for="{{ form.district.id_for_label }}">Maharashtra District *</label>
+          <select name="district" id="{{ form.district.id_for_label }}" class="form-control" required>
+            <option value="">-- Select District --</option>
+            {% for dist in form.fields.district.queryset %}
+              <option value="{{ dist.id }}" {% if form.district.value|add:0 == dist.id %}selected{% endif %}>{{ dist.name }}</option>
+            {% endfor %}
+          </select>
+          {% if form.district.errors %}<span style="color: var(--danger-color); font-size: 0.8rem;">{{ form.district.errors.0 }}</span>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.city.id_for_label }}">City *</label>
+          <select name="city" id="{{ form.city.id_for_label }}" class="form-control" required>
+            <option value="">-- Select City --</option>
+            {% for c in form.fields.city.queryset %}
+              <option value="{{ c.id }}" {% if form.city.value|add:0 == c.id %}selected{% endif %}>{{ c.name }} ({{ c.district.name }})</option>
+            {% endfor %}
+          </select>
+          {% if form.city.errors %}<span style="color: var(--danger-color); font-size: 0.8rem;">{{ form.city.errors.0 }}</span>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.pincode.id_for_label }}">Pincode *</label>
+          <input type="text" name="pincode" id="{{ form.pincode.id_for_label }}" class="form-control" value="{{ form.pincode.value|default:'' }}" required placeholder="e.g. 411038">
+          {% if form.pincode.errors %}<span style="color: var(--danger-color); font-size: 0.8rem;">{{ form.pincode.errors.0 }}</span>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-grid-2" style="margin-bottom: 1.5rem;">
+        <div class="form-group">
+          <label for="{{ form.area.id_for_label }}">Locality / Area *</label>
+          <input type="text" name="area" id="{{ form.area.id_for_label }}" class="form-control" value="{{ form.area.value|default:'' }}" required placeholder="e.g. Kothrud / Bandra West / Vashi">
+          {% if form.area.errors %}<span style="color: var(--danger-color); font-size: 0.8rem;">{{ form.area.errors.0 }}</span>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.address.id_for_label }}">Full Street Address *</label>
+          <input type="text" name="address" id="{{ form.address.id_for_label }}" class="form-control" value="{{ form.address.value|default:'' }}" required placeholder="Building name, Street, Landmark">
+          {% if form.address.errors %}<span style="color: var(--danger-color); font-size: 0.8rem;">{{ form.address.errors.0 }}</span>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-grid-2" style="margin-bottom: 1.5rem;">
+        <div class="form-group">
+          <label for="{{ form.latitude.id_for_label }}">Approximate latitude</label>
+          {{ form.latitude }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.longitude.id_for_label }}">Approximate longitude</label>
+          {{ form.longitude }}
+        </div>
+      </div>
+      <button type="button" class="btn btn-secondary" id="locatePropertyButton">Use browser location to start map</button>
+      <p id="locationMapMessage" style="color: var(--text-muted);">No exact address is published by the map. Select only an approximate public location.</p>
+      <div id="locationMap" style="height: 300px; margin-bottom: 1.5rem; background: #eef2f5;"></div>
+      <label class="checkbox-label"><input type="checkbox" name="show_exact_location" {% if form.show_exact_location.value %}checked{% endif %}> I consent to showing this exact map location publicly</label>
+
+      <!-- SECTION 3: PRICING & ROOM CAPACITIES -->
+      <h3 style="font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem;">3. Pricing & Room Capacity</h3>
+
+      <div class="form-grid-2" style="margin-bottom: 1rem;">
+        <div class="form-group">
+          <label for="{{ form.monthly_rent.id_for_label }}">Monthly Rent (₹) *</label>
+          <input type="number" step="0.01" name="monthly_rent" id="{{ form.monthly_rent.id_for_label }}" class="form-control" value="{{ form.monthly_rent.value|default:'' }}" required placeholder="8500">
+          {% if form.monthly_rent.errors %}<span style="color: var(--danger-color); font-size: 0.8rem;">{{ form.monthly_rent.errors.0 }}</span>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.security_deposit.id_for_label }}">Security Deposit (₹)</label>
+          <input type="number" step="0.01" name="security_deposit" id="{{ form.security_deposit.id_for_label }}" class="form-control" value="{{ form.security_deposit.value|default:'0' }}" placeholder="15000">
+          {% if form.security_deposit.errors %}<span style="color: var(--danger-color); font-size: 0.8rem;">{{ form.security_deposit.errors.0 }}</span>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-grid-2" style="margin-bottom: 1.5rem;">
+        <div class="form-group">
+          <label for="{{ form.total_rooms.id_for_label }}">Total Rooms in Property *</label>
+          <input type="number" name="total_rooms" id="{{ form.total_rooms.id_for_label }}" class="form-control" value="{{ form.total_rooms.value|default:'1' }}" required min="1">
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.available_rooms.id_for_label }}">Currently Available Rooms *</label>
+          <input type="number" name="available_rooms" id="{{ form.available_rooms.id_for_label }}" class="form-control" value="{{ form.available_rooms.value|default:'1' }}" required min="0">
+          {% if form.available_rooms.errors %}<span style="color: var(--danger-color); font-size: 0.8rem;">{{ form.available_rooms.errors.0 }}</span>{% endif %}
+        </div>
+      </div>
+
+      <!-- SECTION 4: AMENITIES & RULES -->
+      <h3 style="font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem;">4. Amenities & House Rules</h3>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem;">
+        <label class="checkbox-label"><input type="checkbox" name="wifi" {% if form.wifi.value %}checked{% endif %}> Wi-Fi Internet</label>
+        <label class="checkbox-label"><input type="checkbox" name="ac" {% if form.ac.value %}checked{% endif %}> Air Conditioning</label>
+        <label class="checkbox-label"><input type="checkbox" name="food_available" {% if form.food_available.value %}checked{% endif %}> Food Included</label>
+        <label class="checkbox-label"><input type="checkbox" name="furnished" {% if form.furnished.value %}checked{% endif %}> Fully Furnished</label>
+        <label class="checkbox-label"><input type="checkbox" name="parking" {% if form.parking.value %}checked{% endif %}> Vehicle Parking</label>
+        <label class="checkbox-label"><input type="checkbox" name="attached_bathroom" {% if form.attached_bathroom.value %}checked{% endif %}> Attached Bathroom</label>
+        <label class="checkbox-label"><input type="checkbox" name="laundry" {% if form.laundry.value %}checked{% endif %}> Laundry Facility</label>
+        <label class="checkbox-label"><input type="checkbox" name="power_backup" {% if form.power_backup.value %}checked{% endif %}> Power Backup</label>
+        <label class="checkbox-label"><input type="checkbox" name="security" {% if form.security.value %}checked{% endif %}> 24/7 Security</label>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1.5rem;">
+        <label for="{{ form.house_rules.id_for_label }}">House Rules / Notice Period</label>
+        <textarea name="house_rules" id="{{ form.house_rules.id_for_label }}" class="form-control" rows="3" placeholder="e.g. Non-smoking property, gate timing 10 PM, 1 month notice period">{{ form.house_rules.value|default:'' }}</textarea>
+      </div>
+
+      <!-- SECTION 5: PROPERTY IMAGES -->
+      <h3 style="font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem;">5. Upload Property Images</h3>
+
+      <div class="form-group" style="margin-bottom: 1.5rem;">
+        <label for="propertyImageInput">Select Property Images (Multiple allowed)</label>
+        <input type="file" name="images" id="propertyImageInput" class="form-control" multiple accept="image/*">
+        <div id="imagePreviewContainer" style="display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap;"></div>
+      </div>
+
+      <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
+        <a href="{% url 'my_listings' %}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary">{% if is_edit %}Update Property{% else %}Submit Property for Approval{% endif %}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{% static 'js/location_picker.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm Delete Property | PG Finder Maharashtra{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="form-card" style="max-width: 500px; text-align: center;">
+    <div style="font-size: 3rem; margin-bottom: 1rem;">⚠️</div>
+    <h2>Confirm Delete Listing</h2>
+    <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
+      Are you sure you want to permanently delete the property <strong>"{{ property.name }}"</strong> located in {{ property.city.name }}?
+    </p>
+
+    <form method="post" action="{% url 'delete_property' property.id %}">
+      {% csrf_token %}
+      <div style="display: flex; gap: 1rem; justify-content: center;">
+        <a href="{% url 'my_listings' %}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-danger">Yes, Delete Property</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

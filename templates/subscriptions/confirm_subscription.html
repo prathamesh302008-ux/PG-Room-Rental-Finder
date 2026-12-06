@@ -1,0 +1,20 @@
+
+{% extends "base.html" %}
+
+{% block title %}Confirm Subscription{% endblock %}
+
+{% block content %}
+<section class="form-container">
+    <h1>Confirm Subscription</h1>
+
+    <p>Plan: {{ plan.name }}</p>
+    <p>Price: ₹{{ plan.price }}</p>
+    <p>Duration: {{ plan.duration_days }} days</p>
+    <p>Property Limit: {{ plan.property_limit }}</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit">Continue</button>
+    </form>
+</section>
+{% endblock %}

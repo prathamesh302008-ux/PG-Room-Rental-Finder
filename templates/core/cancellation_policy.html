@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Cancellation and Refund Policy | PG Room Rental Finder{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Cancellation and Refund Policy</h1>
+    <p>This policy applies to the booking token only. Remaining rent is paid directly to the property owner.</p>
+    <ul>
+        <li>Immediate cancellation: 100% booking token refund.</li>
+        <li>Cancellation after 2 days: 10% deduction from the booking token.</li>
+        <li>Cancellation when only 1–2 days remain before move-in: 100% booking token forfeiture.</li>
+    </ul>
+    <p>The applicable refund amount is calculated by the booking system when a cancellation is submitted. The recorded refund status is updated separately; a calculated refund is not a confirmation that funds have been transferred.</p>
+    <p>See <a href="{% url 'terms' %}">Terms and Conditions</a> for the full rental and booking terms.</p>
+</section>
+{% endblock %}

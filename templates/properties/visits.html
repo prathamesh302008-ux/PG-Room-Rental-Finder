@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}My Visit Requests | PG Finder Maharashtra{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem;">
+  <h1>My Visit Requests</h1>
+  <p style="color: var(--text-muted);">Track requests you have sent to property owners.</p>
+  {% for visit in visits %}
+    <article class="details-card" style="margin: 1rem 0;">
+      <h2><a href="{% url 'property_detail' visit.property.id %}">{{ visit.property.name }}</a></h2>
+      <p>{{ visit.property.area }}, {{ visit.property.city.name }} · {{ visit.requested_for|date:"M d, Y, P" }}</p>
+      <p><strong>Status:</strong> {{ visit.get_status_display }}</p>
+      {% if visit.status == 'pending' or visit.status == 'confirmed' %}
+        <form method="post" action="{% url 'update_visit' visit.id 'cancelled' %}">
+          {% csrf_token %}<button class="btn btn-danger btn-sm" type="submit">Cancel request</button>
+        </form>
+      {% endif %}
+    </article>
+  {% empty %}
+    <div class="empty-state"><h2>No visit requests yet</h2><p>Request a visit from an approved listing to see it here.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

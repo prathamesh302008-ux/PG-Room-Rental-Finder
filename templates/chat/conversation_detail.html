@@ -1,0 +1,28 @@
+
+{% extends "base.html" %}
+
+{% block title %}Conversation{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>{{ conversation.property.title }}</h1>
+
+    <div class="chat-box">
+        {% for message in chat_messages %}
+            <article class="{% if message.sender == request.user %}my-message{% else %}other-message{% endif %}">
+                <strong>{{ message.sender.username }}</strong>
+                <p>{{ message.message }}</p>
+                <small>{{ message.created_at }}</small>
+            </article>
+        {% empty %}
+            <p>Start your conversation.</p>
+        {% endfor %}
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Send Message</button>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,114 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ property.title }}{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>{{ property.title }}</h1>
+
+    <p>{{ property.description }}</p>
+
+    <h2>₹{{ property.monthly_rent }} / month</h2>
+    <p>Booking token: ₹{{ token_amount }}</p>
+
+    <p>{{ property.address }}</p>
+    <p>{{ property.city }}, {{ property.state }} - {{ property.pincode }}</p>
+
+    <p>Category: {{ property.get_property_type_display }}</p>
+    <p>Property preference: {{ property.get_gender_display }}</p>
+    <p>Available beds: {{ property.available_beds }}</p>
+    {% if rating_average %}
+        <p>Rating: {{ rating_average|floatformat:1 }} / 5 ({{ review_count }} reviews)</p>
+    {% else %}
+        <p>No customer ratings yet.</p>
+    {% endif %}
+
+    <h3>Facilities</h3>
+    <ul>
+        {% if property.has_wifi %}<li>Wi-Fi</li>{% endif %}
+        {% if property.has_ac %}<li>Air Conditioning</li>{% endif %}
+        {% if property.has_food %}<li>Food available</li>{% endif %}
+        {% if property.has_parking %}<li>Parking</li>{% endif %}
+        {% if property.has_washing_machine %}<li>Washing Machine</li>{% endif %}
+        {% if property.has_cctv %}<li>CCTV</li>{% endif %}
+        {% if property.has_power_backup %}<li>Power Backup</li>{% endif %}
+    </ul>
+
+    <div class="property-images">
+        {% for image in property.images.all %}
+            <img src="{{ image.image.url }}" alt="{{ image.caption }}">
+        {% endfor %}
+    </div>
+
+    {% if user.is_authenticated %}
+        {% if user.role == "TENANT" %}
+            <form method="post" action="{% url 'properties:toggle_favorite' property.id %}">
+                {% csrf_token %}
+                <button type="submit">{% if is_favorite %}Remove from Saved Properties{% else %}Save Property{% endif %}</button>
+            </form>
+            {% if property.available_beds > 0 %}
+                <a href="{% url 'bookings:create' property.id %}">Book This Room</a>
+            {% else %}
+                <p>Currently fully booked.</p>
+            {% endif %}
+            <a href="{% url 'chat:start' property.id %}">Contact Owner</a>
+            <a href="{% url 'reviews:add' property.id %}">Write Review</a>
+        {% else %}
+            <p>Bookings and saved properties are available to customer accounts.</p>
+        {% endif %}
+    {% else %}
+        <a href="{% url 'accounts:login' %}">Login to Book</a>
+    {% endif %}
+
+    <a href="{% url 'reviews:property_reviews' property.id %}">
+        View Reviews
+    </a>
+    <h2>Customer Reviews</h2>
+    {% for review in reviews %}
+        <article class="booking-card">
+            <p>{{ review.rating }} / 5</p>
+            <p>{{ review.comment }}</p>
+            <p>{{ review.tenant.username }} · {{ review.created_at|date:"M j, Y" }}</p>
+        </article>
+    {% empty %}
+        <p>No approved reviews have been posted yet.</p>
+    {% endfor %}
+    <p>Owner: {{ property.owner.get_full_name|default:property.owner.username }}</p>
+    {% if property.latitude and property.longitude %}
+        <a href="https://www.google.com/maps/search/?api=1&amp;query={{ property.latitude }},{{ property.longitude }}" target="_blank" rel="noopener">View location on Google Maps</a>
+    {% else %}
+        <a href="https://www.google.com/maps/search/?api=1&amp;query={{ property.address|urlencode }}%2C{{ property.city|urlencode }}" target="_blank" rel="noopener">View location on Google Maps</a>
+    {% endif %}
+    {% if property.latitude and property.longitude and maps_api_key %}
+        <div id="property-detail-map" class="interactive-map" aria-label="Property location map"></div>
+        <script>
+            function initPropertyDetailMap() {
+                const location = {
+                    lat: Number("{{ property.latitude|escapejs }}"),
+                    lng: Number("{{ property.longitude|escapejs }}")
+                };
+                const map = new google.maps.Map(
+                    document.getElementById("property-detail-map"),
+                    {center: location, zoom: 15}
+                );
+                new google.maps.Marker({map: map, position: location});
+            }
+        </script>
+        <script async defer src="https://maps.googleapis.com/maps/api/js?key={{ maps_api_key|urlencode }}&callback=initPropertyDetailMap"></script>
+    {% endif %}
+    {% if similar_properties %}
+        <h2>Similar Properties</h2>
+        <div class="property-grid">
+            {% for similar in similar_properties %}
+                <article class="property-card">
+                    <h3>{{ similar.title }}</h3>
+                    <p>{{ similar.city }}, {{ similar.state }}</p>
+                    <p>₹{{ similar.monthly_rent }} / month</p>
+                    <a href="{% url 'properties:detail' similar.slug %}">View property</a>
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

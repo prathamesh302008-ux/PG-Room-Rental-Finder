@@ -1,0 +1,70 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-heading">
+        <div>
+            <p class="dashboard-eyebrow">YOUR RENTAL SPACE</p>
+            <h1>My Dashboard</h1>
+            <p>Welcome, {{ request.user.first_name|default:request.user.username }}!</p>
+        </div>
+        <a class="dashboard-button" href="{% url 'property_list' %}">
+            Find a Room
+        </a>
+    </div>
+
+    <div class="dashboard-stats">
+        <div class="dashboard-card">
+            <span>Favorite Rooms</span>
+            <strong>{{ favorite_count }}</strong>
+        </div>
+        <div class="dashboard-card">
+            <span>Visit Requests</span>
+            <strong>{{ visit_count }}</strong>
+        </div>
+    </div>
+
+    <section class="dashboard-section">
+        <h2>Favorite Rooms</h2>
+
+        {% for favorite in favorites %}
+        <article class="listing-row">
+            <div>
+                <h3>{{ favorite.property.title }}</h3>
+                <p>{{ favorite.property.city|default:"Maharashtra" }}</p>
+                <strong>₹{{ favorite.property.rent }}/month</strong>
+            </div>
+            <a href="{% url 'property_detail' favorite.property.pk %}">
+                View Room
+            </a>
+        </article>
+        {% empty %}
+        <div class="dashboard-empty">
+            <h3>No favorites saved</h3>
+            <p>Browse rooms and save the ones you like.</p>
+        </div>
+        {% endfor %}
+    </section>
+
+    <section class="dashboard-section">
+        <h2>My Visit Requests</h2>
+
+        {% for visit in visits %}
+        <article class="listing-row">
+            <div>
+                <h3>{{ visit.property.title }}</h3>
+                <p>Visit request #{{ visit.pk }}</p>
+            </div>
+            <span class="status-label">
+                {{ visit.status|default:"Pending" }}
+            </span>
+        </article>
+        {% empty %}
+        <div class="dashboard-empty">
+            <p>You haven't requested a room visit yet.</p>
+        </div>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}

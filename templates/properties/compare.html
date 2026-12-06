@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Compare Rooms | PG Finder Maharashtra{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem;">
+  <h1>Compare Rooms</h1>
+  {% if properties %}
+    <div class="table-container" style="overflow-x: auto;">
+      <table class="table">
+        <thead><tr><th>Feature</th>{% for property in properties %}<th>{{ property.name }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          <tr><th>Monthly rent</th>{% for property in properties %}<td>₹{{ property.monthly_rent|floatformat:0 }}</td>{% endfor %}</tr>
+          <tr><th>Deposit</th>{% for property in properties %}<td>₹{{ property.security_deposit|floatformat:0 }}</td>{% endfor %}</tr>
+          <tr><th>Location</th>{% for property in properties %}<td>{{ property.area }}, {{ property.city.name }}</td>{% endfor %}</tr>
+          <tr><th>Type</th>{% for property in properties %}<td>{{ property.get_property_type_display }}</td>{% endfor %}</tr>
+          <tr><th>Gender</th>{% for property in properties %}<td>{{ property.get_gender_display }}</td>{% endfor %}</tr>
+          <tr><th>Furnishing</th>{% for property in properties %}<td>{% if property.furnished %}Furnished{% else %}Unfurnished{% endif %}</td>{% endfor %}</tr>
+          <tr><th>Availability</th>{% for property in properties %}<td>{{ property.available_rooms }} rooms</td>{% endfor %}</tr>
+          <tr><th>Details</th>{% for property in properties %}<td><a class="btn btn-outline btn-sm" href="{% url 'property_detail' property.id %}">View</a></td>{% endfor %}</tr>
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><h2>Select up to three rooms to compare</h2><p>Open a listing and add its ID to the compare URL using <code>?ids=1,2,3</code>.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

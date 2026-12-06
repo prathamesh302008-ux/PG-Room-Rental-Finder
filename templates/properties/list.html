@@ -1,0 +1,944 @@
+```html
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Browse PG Rooms & Hostels in Maharashtra | PG Finder{% endblock %}
+
+{% block meta_description %}Browse PGs, hostels, private rooms and shared accommodation throughout Maharashtra. Filter by city, locality, monthly rent, room type and amenities.{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ===== ROOM LISTING PAGE ===== */
+.listing-page {
+  --lp-ink: #142d43;
+  --lp-muted: #68798b;
+  --lp-primary: #123b5d;
+  --lp-accent: #13a89e;
+  color: var(--lp-ink);
+  padding: 34px 0 65px;
+}
+
+.listing-page *,
+.listing-page *::before,
+.listing-page *::after {
+  box-sizing: border-box;
+}
+
+.listing-page .listing-intro {
+  margin-bottom: 25px;
+}
+
+.listing-page .breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 15px;
+  color: var(--lp-muted);
+  font-size: .83rem;
+}
+
+.listing-page .breadcrumb a {
+  color: #087f78;
+  text-decoration: none;
+}
+
+.listing-page .listing-intro h1 {
+  margin: 0 0 9px;
+  color: var(--lp-ink);
+  font-size: clamp(1.8rem, 3.5vw, 2.65rem);
+  font-weight: 850;
+  letter-spacing: -.045em;
+  line-height: 1.2;
+}
+
+.listing-page .listing-intro p {
+  margin: 0;
+  color: var(--lp-muted);
+  line-height: 1.75;
+}
+
+.listing-page .listing-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 17px;
+}
+
+.listing-page .summary-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border: 1px solid #e0eaf0;
+  border-radius: 9px;
+  background: #fff;
+  color: #435d70;
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.listing-page .summary-chip strong {
+  color: var(--lp-primary);
+}
+
+.listing-page .filter-page-layout {
+  display: grid;
+  grid-template-columns: 275px minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+
+.listing-page .filter-sidebar {
+  position: sticky;
+  top: 18px;
+  min-width: 0;
+  padding: 21px;
+  border: 1px solid #e3ebf1;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 7px 25px rgba(25,57,77,.045);
+}
+
+.listing-page .filter-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #e9eff3;
+}
+
+.listing-page .filter-header h2 {
+  margin: 0;
+  color: var(--lp-ink);
+  font-size: 1.12rem;
+  font-weight: 850;
+}
+
+.listing-page .reset-link {
+  color: #b54747;
+  font-size: .8rem;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.listing-page .reset-link:hover {
+  text-decoration: underline;
+}
+
+.listing-page .filter-section {
+  padding: 17px 0;
+  border-bottom: 1px solid #edf1f4;
+}
+
+.listing-page .filter-section:last-of-type {
+  border-bottom: 0;
+}
+
+.listing-page .filter-section > label,
+.listing-page .filter-section > h3 {
+  display: block;
+  margin: 0 0 9px;
+  color: #30485b;
+  font-size: .85rem;
+  font-weight: 800;
+}
+
+.listing-page .filter-section .form-control {
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  padding: 10px 11px;
+  border: 1px solid #dce5ec;
+  border-radius: 9px;
+  background: #fbfdff;
+  color: #233b4e;
+  font: inherit;
+  font-size: .86rem;
+}
+
+.listing-page .filter-section .form-control:focus {
+  border-color: var(--lp-accent);
+  outline: 3px solid rgba(19,168,158,.12);
+}
+
+.listing-page .rent-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.listing-page .rent-inputs .form-control {
+  padding-inline: 8px;
+}
+
+.listing-page .checkbox-group {
+  display: grid;
+  gap: 12px;
+}
+
+.listing-page .checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #506678;
+  cursor: pointer;
+  font-size: .85rem;
+  line-height: 1.4;
+}
+
+.listing-page .checkbox-label input {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  accent-color: var(--lp-accent);
+}
+
+.listing-page .filter-submit {
+  width: 100%;
+  min-height: 45px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--lp-primary);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+  transition: background .2s ease;
+}
+
+.listing-page .filter-submit:hover {
+  background: #0b2942;
+}
+
+.listing-page .results-area {
+  min-width: 0;
+}
+
+.listing-page .results-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 19px;
+  padding: 16px 18px;
+  border: 1px solid #e4ebf0;
+  border-radius: 13px;
+  background: #fff;
+}
+
+.listing-page .results-count {
+  color: var(--lp-muted);
+  font-size: .86rem;
+}
+
+.listing-page .results-count strong {
+  color: var(--lp-ink);
+  font-size: 1.04rem;
+}
+
+.listing-page .sort-control {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.listing-page .sort-control label {
+  color: #526b7e;
+  font-size: .82rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.listing-page .sort-control select {
+  max-width: 190px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #dce5ec;
+  border-radius: 8px;
+  background: #fff;
+  color: #30485b;
+  font: inherit;
+  font-size: .83rem;
+}
+
+.listing-page .active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.listing-page .active-filters span {
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #e6f7f4;
+  color: #087f78;
+  font-size: .78rem;
+  font-weight: 750;
+}
+
+.listing-page .room-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 19px;
+}
+
+.listing-page .room-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e3ebf1;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(25,57,77,.035);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.listing-page .room-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 15px 32px rgba(25,57,77,.09);
+}
+
+.listing-page .room-img-wrapper {
+  position: relative;
+  height: 205px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #e5eff5, #d7e9e8);
+}
+
+.listing-page .room-img-wrapper > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transition: transform .3s ease;
+}
+
+.listing-page .room-card:hover .room-img-wrapper > img {
+  transform: scale(1.04);
+}
+
+.listing-page .room-placeholder {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  color: #5b8195;
+  font-size: 3rem;
+}
+
+.listing-page .room-placeholder small {
+  color: #627b8d;
+  font-size: .76rem;
+  font-weight: 700;
+}
+
+.listing-page .room-badges {
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.listing-page .room-badges .badge {
+  padding: 6px 8px;
+  border: 1px solid rgba(255,255,255,.65);
+  border-radius: 7px;
+  background: rgba(255,255,255,.95);
+  color: #23465e;
+  font-size: .71rem;
+  font-weight: 800;
+}
+
+.listing-page .room-badges .badge-gender {
+  background: #e2f7f2;
+  color: #087f78;
+}
+
+.listing-page .room-fav-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 37px;
+  height: 37px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 50%;
+  background: rgba(255,255,255,.96);
+  cursor: pointer;
+  font-size: 19px;
+  transition: transform .2s ease;
+}
+
+.listing-page .room-fav-btn:hover {
+  transform: scale(1.08);
+}
+
+.listing-page .room-content {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: 17px;
+}
+
+.listing-page .room-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--lp-ink);
+  font-size: 1.04rem;
+  font-weight: 850;
+  line-height: 1.45;
+}
+
+.listing-page .room-location {
+  margin-top: 7px;
+  color: var(--lp-muted);
+  font-size: .81rem;
+  line-height: 1.55;
+}
+
+.listing-page .room-price-box {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 14px 0 12px;
+}
+
+.listing-page .room-price {
+  color: #087f78;
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: -.035em;
+}
+
+.listing-page .room-price-unit {
+  color: var(--lp-muted);
+  font-size: .8rem;
+}
+
+.listing-page .room-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  padding: 11px 0;
+  border-top: 1px solid #edf1f4;
+  border-bottom: 1px solid #edf1f4;
+  color: #526b7e;
+  font-size: .77rem;
+}
+
+.listing-page .room-amenities-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 16px;
+}
+
+.listing-page .room-amenities-tags .tag {
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: #f0f5f8;
+  color: #476276;
+  font-size: .73rem;
+  font-weight: 700;
+}
+
+.listing-page .room-card-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.listing-page .room-card-footer .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  font-size: .81rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.listing-page .compare-btn {
+  border: 1px solid #d7e5ec;
+  background: #f5f9fb;
+  color: #23465e;
+}
+
+.listing-page .compare-btn:hover {
+  border-color: #8fcfc7;
+  background: #eaf8f6;
+}
+
+.listing-page .empty-state {
+  grid-column: 1 / -1;
+  padding: 42px 20px;
+  border: 1px dashed #cfdae3;
+  border-radius: 15px;
+  background: #fff;
+  text-align: center;
+}
+
+.listing-page .empty-state-icon {
+  font-size: 2.5rem;
+}
+
+.listing-page .empty-state h3 {
+  margin: 13px 0 8px;
+  color: var(--lp-ink);
+}
+
+.listing-page .empty-state p {
+  margin: 0 0 18px;
+  color: var(--lp-muted);
+  line-height: 1.7;
+}
+
+.listing-page .empty-state .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 43px;
+  padding: 10px 16px;
+  border-radius: 9px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.listing-page .pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 29px;
+}
+
+.listing-page .pagination a,
+.listing-page .pagination .current-page {
+  min-width: 39px;
+  min-height: 39px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 8px 11px;
+  border: 1px solid #dce5ec;
+  border-radius: 8px;
+  background: #fff;
+  color: #365267;
+  font-size: .85rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.listing-page .pagination a:hover {
+  border-color: #8fcfc7;
+  background: #eff9f7;
+}
+
+.listing-page .pagination .current-page {
+  border-color: var(--lp-primary);
+  background: var(--lp-primary);
+  color: #fff;
+}
+
+@media (max-width: 1050px) {
+  .listing-page .filter-page-layout {
+    grid-template-columns: 245px minmax(0, 1fr);
+    gap: 17px;
+  }
+
+  .listing-page .filter-sidebar {
+    padding: 16px;
+  }
+
+  .listing-page .room-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .listing-page .room-img-wrapper {
+    height: 235px;
+  }
+}
+
+@media (max-width: 700px) {
+  .listing-page {
+    padding: 24px 0 45px;
+  }
+
+  .listing-page .filter-page-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .listing-page .filter-sidebar {
+    position: static;
+  }
+
+  .listing-page .filter-section {
+    padding: 13px 0;
+  }
+
+  .listing-page .results-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 14px;
+  }
+
+  .listing-page .sort-control {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .listing-page .sort-control select {
+    max-width: 65%;
+  }
+
+  .listing-page .room-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .listing-page .room-img-wrapper {
+    height: 225px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listing-page *,
+  .listing-page *::before,
+  .listing-page *::after {
+    transition-duration: .01ms !important;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="listing-page">
+  <div class="container">
+
+    <header class="listing-intro">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="{% url 'accounts:home' %}">Home</a>
+        <span aria-hidden="true">/</span>
+        <span>Find Rooms</span>
+      </nav>
+
+      <h1>Find your next stay in Maharashtra</h1>
+      <p>Explore PGs, hostels, private rooms and shared accommodation that fit your budget.</p>
+
+      <div class="listing-summary">
+        <span class="summary-chip">📍 Maharashtra only</span>
+        <span class="summary-chip">
+          <strong>{{ total_count }}</strong>
+          listing{% if total_count != 1 %}s{% endif %} found
+        </span>
+      </div>
+    </header>
+
+    <div class="filter-page-layout">
+
+      <!-- FILTER SIDEBAR -->
+      <aside class="filter-sidebar">
+        <div class="filter-header">
+          <h2>Refine your search</h2>
+          <a href="{% url 'property_list' %}" class="reset-link">Reset all</a>
+        </div>
+
+        <form method="get" action="{% url 'property_list' %}">
+
+          <div class="filter-section">
+            <label for="f_city">City</label>
+            <select name="city" id="f_city" class="form-control">
+              <option value="">All Maharashtra Cities</option>
+              {% for c in all_cities %}
+                <option value="{{ c.name }}" {% if selected_city == c.name %}selected{% endif %}>
+                  {{ c.name }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="filter-section">
+            <label for="f_area">Area / Locality</label>
+            <input
+              type="text"
+              name="area"
+              id="f_area"
+              class="form-control"
+              value="{{ selected_area|default:'' }}"
+              placeholder="e.g. Kothrud, Bandra"
+              maxlength="100"
+            >
+          </div>
+
+          <div class="filter-section">
+            <h3>Monthly rent (₹)</h3>
+            <div class="rent-inputs">
+              <input
+                type="number"
+                name="min_rent"
+                class="form-control"
+                min="0"
+                step="500"
+                placeholder="Min ₹"
+                aria-label="Minimum monthly rent"
+                value="{{ selected_min_rent|default:'' }}"
+              >
+              <input
+                type="number"
+                name="max_rent"
+                class="form-control"
+                min="0"
+                step="500"
+                placeholder="Max ₹"
+                aria-label="Maximum monthly rent"
+                value="{{ selected_max_rent|default:'' }}"
+              >
+            </div>
+          </div>
+
+          <div class="filter-section">
+            <label for="f_property_type">Property type</label>
+            <select name="property_type" id="f_property_type" class="form-control">
+              <option value="">All Types</option>
+              <option value="pg" {% if selected_property_type == 'pg' %}selected{% endif %}>PG Accommodation</option>
+              <option value="hostel" {% if selected_property_type == 'hostel' %}selected{% endif %}>Hostel</option>
+              <option value="room" {% if selected_property_type == 'room' %}selected{% endif %}>Private Room</option>
+              <option value="flat_share" {% if selected_property_type == 'flat_share' %}selected{% endif %}>Flat / Room Sharing</option>
+            </select>
+          </div>
+
+          <div class="filter-section">
+            <label for="f_room_type">Room type</label>
+            <select name="room_type" id="f_room_type" class="form-control">
+              <option value="">All Room Types</option>
+              <option value="single" {% if selected_room_type == 'single' %}selected{% endif %}>Single Room</option>
+              <option value="double" {% if selected_room_type == 'double' %}selected{% endif %}>Double Sharing</option>
+              <option value="triple" {% if selected_room_type == 'triple' %}selected{% endif %}>Triple Sharing</option>
+              <option value="four" {% if selected_room_type == 'four' %}selected{% endif %}>Four Sharing</option>
+              <option value="private" {% if selected_room_type == 'private' %}selected{% endif %}>Private Room</option>
+              <option value="shared" {% if selected_room_type == 'shared' %}selected{% endif %}>Shared Room</option>
+            </select>
+          </div>
+
+          <div class="filter-section">
+            <label for="f_gender">Gender preference</label>
+            <select name="gender" id="f_gender" class="form-control">
+              <option value="">Any Gender</option>
+              <option value="male" {% if selected_gender == 'male' %}selected{% endif %}>Male Only</option>
+              <option value="female" {% if selected_gender == 'female' %}selected{% endif %}>Female Only</option>
+            </select>
+          </div>
+
+          <div class="filter-section">
+            <h3>Amenities & facilities</h3>
+            <div class="checkbox-group">
+              <label class="checkbox-label">
+                <input type="checkbox" name="wifi" {% if filter_flags.wifi %}checked{% endif %}>
+                Wi-Fi Internet
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="ac" {% if filter_flags.ac %}checked{% endif %}>
+                Air Conditioning
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="food" {% if filter_flags.food %}checked{% endif %}>
+                Food / Meals
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="furnished" {% if filter_flags.furnished %}checked{% endif %}>
+                Furnished
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="parking" {% if filter_flags.parking %}checked{% endif %}>
+                Vehicle Parking
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="attached_bathroom" {% if filter_flags.attached_bathroom %}checked{% endif %}>
+                Attached Bathroom
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="laundry" {% if filter_flags.laundry %}checked{% endif %}>
+                Laundry
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="power_backup" {% if filter_flags.power_backup %}checked{% endif %}>
+                Power Backup
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="security" {% if filter_flags.security %}checked{% endif %}>
+                24/7 Security
+              </label>
+            </div>
+          </div>
+
+          <input type="hidden" name="sort" value="{{ sort|default:'newest' }}">
+
+          <button type="submit" class="filter-submit">Apply Filters &rarr;</button>
+        </form>
+      </aside>
+
+      <!-- RESULTS -->
+      <main class="results-area">
+        <div class="results-toolbar">
+          <div class="results-count">
+            <strong>{{ total_count }}</strong>
+            result{% if total_count != 1 %}s{% endif %} matching your search
+          </div>
+
+          <form method="get" action="{% url 'property_list' %}" class="sort-control">
+            {% if selected_city %}<input type="hidden" name="city" value="{{ selected_city }}">{% endif %}
+            {% if selected_area %}<input type="hidden" name="area" value="{{ selected_area }}">{% endif %}
+            {% if selected_min_rent %}<input type="hidden" name="min_rent" value="{{ selected_min_rent }}">{% endif %}
+            {% if selected_max_rent %}<input type="hidden" name="max_rent" value="{{ selected_max_rent }}">{% endif %}
+            {% if selected_property_type %}<input type="hidden" name="property_type" value="{{ selected_property_type }}">{% endif %}
+            {% if selected_room_type %}<input type="hidden" name="room_type" value="{{ selected_room_type }}">{% endif %}
+            {% if selected_gender %}<input type="hidden" name="gender" value="{{ selected_gender }}">{% endif %}
+            {% if filter_flags.wifi %}<input type="hidden" name="wifi" value="on">{% endif %}
+            {% if filter_flags.ac %}<input type="hidden" name="ac" value="on">{% endif %}
+            {% if filter_flags.food %}<input type="hidden" name="food" value="on">{% endif %}
+            {% if filter_flags.furnished %}<input type="hidden" name="furnished" value="on">{% endif %}
+            {% if filter_flags.parking %}<input type="hidden" name="parking" value="on">{% endif %}
+            {% if filter_flags.attached_bathroom %}<input type="hidden" name="attached_bathroom" value="on">{% endif %}
+            {% if filter_flags.laundry %}<input type="hidden" name="laundry" value="on">{% endif %}
+            {% if filter_flags.power_backup %}<input type="hidden" name="power_backup" value="on">{% endif %}
+            {% if filter_flags.security %}<input type="hidden" name="security" value="on">{% endif %}
+
+            <label for="sort">Sort by</label>
+            <select id="sort" name="sort" onchange="this.form.submit()">
+              <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest First</option>
+              <option value="price_low" {% if sort == 'price_low' %}selected{% endif %}>Price: Low to High</option>
+              <option value="price_high" {% if sort == 'price_high' %}selected{% endif %}>Price: High to Low</option>
+            </select>
+          </form>
+        </div>
+
+        <div class="room-grid">
+          {% for prop in page_obj %}
+            <article class="room-card">
+              <div class="room-img-wrapper">
+                {% if prop.primary_image %}
+                  <img
+                    src="{{ prop.primary_image.image.url }}"
+                    alt="{{ prop.name }} in {{ prop.area }}, {{ prop.city.name }}"
+                    loading="lazy"
+                  >
+                {% else %}
+                  <div class="room-placeholder" aria-label="No property image available">
+                    🏢
+                    <small>Room preview unavailable</small>
+                  </div>
+                {% endif %}
+
+                <div class="room-badges">
+                  <span class="badge badge-{{ prop.property_type }}">
+                    {{ prop.get_property_type_display }}
+                  </span>
+                  <span class="badge badge-gender">{{ prop.get_gender_display }}</span>
+                </div>
+
+                {% if user.is_authenticated %}
+                  <button
+                    type="button"
+                    class="room-fav-btn js-favorite-btn {% if prop.id in user_fav_ids %}active{% endif %}"
+                    data-property-id="{{ prop.id }}"
+                    aria-label="Save {{ prop.name }}"
+                    title="Save this property"
+                  >{% if prop.id in user_fav_ids %}❤️{% else %}🤍{% endif %}</button>
+                {% endif %}
+              </div>
+
+              <div class="room-content">
+                <h2 class="room-title">{{ prop.name }}</h2>
+                <div class="room-location">📍 {{ prop.area }}, {{ prop.city.name }}</div>
+
+                <div class="room-price-box">
+                  <span class="room-price">₹{{ prop.monthly_rent|floatformat:0 }}</span>
+                  <span class="room-price-unit">/ month</span>
+                </div>
+
+                <div class="room-meta">
+                  <span>🛌 {{ prop.get_room_type_display }}</span>
+                  <span>
+                    🚪 {{ prop.available_rooms }}
+                    room{% if prop.available_rooms != 1 %}s{% endif %} left
+                  </span>
+                </div>
+
+                <div class="room-amenities-tags">
+                  {% if prop.wifi %}<span class="tag">📶 Wi-Fi</span>{% endif %}
+                  {% if prop.ac %}<span class="tag">❄️ AC</span>{% endif %}
+                  {% if prop.food_available %}<span class="tag">🍱 Food</span>{% endif %}
+                  {% if prop.attached_bathroom %}<span class="tag">🚿 Attached Bath</span>{% endif %}
+                </div>
+
+                <div class="room-card-footer">
+                  <a
+                    href="{% url 'property_detail' prop.id %}"
+                    class="btn btn-outline"
+                    aria-label="View details for {{ prop.name }}"
+                  >View Details &rarr;</a>
+                  <button
+                    type="button"
+                    class="btn compare-btn js-compare-btn"
+                    data-property-id="{{ prop.id }}"
+                    aria-label="Compare {{ prop.name }}"
+                  >Compare</button>
+                </div>
+              </div>
+            </article>
+          {% empty %}
+            <div class="empty-state">
+              <div class="empty-state-icon">🏠</div>
+              <h3>No rooms found for these filters</h3>
+              <p>Try changing your budget, selecting another locality, or removing some amenities.</p>
+              <a href="{% url 'property_list' %}" class="btn btn-primary">Clear Filters</a>
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- PAGINATION -->
+        {% if page_obj.has_other_pages %}
+          <nav class="pagination" aria-label="Room listing pages">
+            {% if page_obj.has_previous %}
+              <a href="?page={{ page_obj.previous_page_number }}&amp;city={{ selected_city|urlencode }}&amp;area={{ selected_area|urlencode }}&amp;min_rent={{ selected_min_rent|urlencode }}&amp;max_rent={{ selected_max_rent|urlencode }}&amp;property_type={{ selected_property_type|urlencode }}&amp;room_type={{ selected_room_type|urlencode }}&amp;gender={{ selected_gender|urlencode }}&amp;sort={{ sort|urlencode }}">&#171; Prev</a>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+              {% if page_obj.number == num %}
+                <span class="current-page" aria-current="page">{{ num }}</span>
+              {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <a href="?page={{ num }}&amp;city={{ selected_city|urlencode }}&amp;area={{ selected_area|urlencode }}&amp;min_rent={{ selected_min_rent|urlencode }}&amp;max_rent={{ selected_max_rent|urlencode }}&amp;property_type={{ selected_property_type|urlencode }}&amp;room_type={{ selected_room_type|urlencode }}&amp;gender={{ selected_gender|urlencode }}&amp;sort={{ sort|urlencode }}">{{ num }}</a>
+              {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+              <a href="?page={{ page_obj.next_page_number }}&amp;city={{ selected_city|urlencode }}&amp;area={{ selected_area|urlencode }}&amp;min_rent={{ selected_min_rent|urlencode }}&amp;max_rent={{ selected_max_rent|urlencode }}&amp;property_type={{ selected_property_type|urlencode }}&amp;room_type={{ selected_room_type|urlencode }}&amp;gender={{ selected_gender|urlencode }}&amp;sort={{ sort|urlencode }}">Next &#187;</a>
+            {% endif %}
+          </nav>
+        {% endif %}
+      </main>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+```

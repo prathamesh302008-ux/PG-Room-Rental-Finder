@@ -1,0 +1,68 @@
+
+{% extends "base.html" %}
+
+{% block title %}Booking Details{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Booking #{{ booking.id }}</h1>
+
+    <p>Property: {{ booking.property.title }}</p>
+    <p>Customer: {{ booking.tenant.username }}</p>
+    <p>Move-in Date: {{ booking.move_in_date }}</p>
+    <p>Current end date: {{ booking.end_date }}</p>
+    <p>Monthly Rent: ₹{{ booking.monthly_rent }}</p>
+    <p>Total Rent: ₹{{ booking.total_rent }}</p>
+    <p>Booking Token: ₹{{ booking.token_amount }}</p>
+    <p>Remaining rent payable directly to the property owner: ₹{{ booking.remaining_rent }}</p>
+    <p>Status: {{ booking.get_status_display }}</p>
+    <p>Payment Status: {{ booking.get_payment_status_display }}</p>
+    {% if can_complete_booking %}
+        <form method="post" action="{% url 'bookings:complete' booking.pk %}">
+            {% csrf_token %}
+            <button type="submit">Mark stay as completed</button>
+        </form>
+    {% endif %}
+    <h2>Cancellation and Refund Policy</h2>
+    <ul>
+        <li>Immediate cancellation: 100% booking token refund.</li>
+        <li>Cancellation after 2 days: 10% deduction from the booking token.</li>
+        <li>Cancellation 1–2 days before move-in: 100% booking token forfeiture.</li>
+    </ul>
+    {% if booking.status == "CANCELLED" %}
+        <p>Calculated refund: ₹{{ booking.refund_amount }}</p>
+        <p>Refund status: {{ booking.get_refund_status_display }}</p>
+    {% endif %}
+    {% for refund in booking.refunds.all %}
+        <p>Refund #{{ refund.pk }}: ₹{{ refund.amount }} — {{ refund.get_status_display }}</p>
+        {% if refund.gateway_refund_id %}<p>Razorpay refund ID: {{ refund.gateway_refund_id }}</p>{% endif %}
+        {% if request.user.is_staff and refund.status == "FAILED" %}
+            <form method="post" action="{% url 'payments:retry_refund' refund.pk %}">
+                {% csrf_token %}
+                <button type="submit">Retry Failed Refund</button>
+            </form>
+        {% endif %}
+    {% endfor %}
+    {% if request.user.is_staff %}
+        <a href="{% url 'payments:request_refund' booking.pk %}">Request a Partial or Full Refund</a>
+    {% endif %}
+
+    {% if request.user == booking.tenant and booking.status != "CANCELLED" and booking.status != "COMPLETED" and booking.status != "REJECTED" and booking.status != "EXPIRED" %}
+        <a href="{% url 'bookings:cancel' booking.id %}">
+            Cancel Booking
+        </a>
+    {% endif %}
+
+    {% if request.user == booking.tenant and booking.payment_status == "PENDING" %}
+        {% if booking.status == "TOKEN_PENDING" or booking.status == "PENDING" %}
+            <form method="post" action="{% url 'payments:initiate' booking.id %}">
+                {% csrf_token %}
+                <button type="submit">Continue to Booking Token Payment</button>
+            </form>
+        {% endif %}
+    {% endif %}
+    {% if request.user == booking.tenant and booking.status == "CONFIRMED" and booking.payment_status == "TOKEN_PAID" %}
+        <a href="{% url 'bookings:extend' booking.pk %}">Extend Stay</a>
+    {% endif %}
+</section>
+{% endblock %}

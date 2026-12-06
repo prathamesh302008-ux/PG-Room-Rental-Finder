@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard | PG Room Rental Finder{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Admin Dashboard</h1>
+    <p>Platform overview and moderation queues.</p>
+
+    <div class="dashboard-grid">
+        <div><strong>Customers</strong><p>{{ customer_count }}</p></div>
+        <div><strong>Owner accounts</strong><p>{{ owner_count }}</p></div>
+        <div><strong>Owner applications pending</strong><p>{{ pending_owner_count }}</p></div>
+        <div><strong>Properties pending</strong><p>{{ property_counts.pending }}</p></div>
+        <div><strong>Properties approved</strong><p>{{ property_counts.approved }}</p></div>
+        <div><strong>Properties rejected or suspended</strong><p>{{ property_counts.rejected }}</p></div>
+        <div><strong>Total bookings</strong><p>{{ booking_counts.total }}</p></div>
+        <div><strong>Confirmed bookings</strong><p>{{ booking_counts.confirmed }}</p></div>
+        <div><strong>Cancelled bookings</strong><p>{{ booking_counts.cancelled }}</p></div>
+        <div><strong>Payments</strong><p>{{ payment_count }}</p></div>
+        <div><strong>Refund records</strong><p>{{ refund_count }}</p></div>
+        <div><strong>Reviews</strong><p>{{ review_count }}</p></div>
+    </div>
+
+    <h2>Platform management</h2>
+    <div class="dashboard-grid">
+        {% for label, url in admin_links %}
+            <a href="{{ url }}">{{ label }}</a>
+        {% endfor %}
+    </div>
+    <p><a class="btn" href="{% url 'admin:index' %}">Open Django Admin</a></p>
+</section>
+{% endblock %}

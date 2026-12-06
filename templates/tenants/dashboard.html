@@ -1,0 +1,41 @@
+
+{% extends "base.html" %}
+
+{% block title %}Customer Dashboard{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Customer Dashboard</h1>
+    <p>Welcome, {{ request.user.first_name|default:request.user.username }}</p>
+    <p>Email verification: {% if request.user.is_email_verified %}Verified{% else %}Not verified{% endif %}</p>
+    {% if not request.user.is_email_verified %}
+        <form method="post" action="{% url 'accounts:resend_email_verification' %}">
+            {% csrf_token %}
+            <button type="submit">Send email verification link</button>
+        </form>
+    {% endif %}
+    <p>Mobile verification: {% if request.user.is_phone_verified %}Verified{% else %}Not verified{% endif %}</p>
+    {% if not request.user.is_phone_verified %}
+        <form method="post" action="{% url 'accounts:send_phone_code' %}">
+            {% csrf_token %}
+            <button type="submit">Send mobile verification code</button>
+        </form>
+        <form method="post" action="{% url 'accounts:verify_phone_code' %}">
+            {% csrf_token %}
+            <label for="phone-verification-code">Six-digit code</label>
+            <input id="phone-verification-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+            <button type="submit">Verify mobile number</button>
+        </form>
+    {% endif %}
+
+    <div class="dashboard-grid">
+        <a href="{% url 'properties:list' %}">Find Rooms</a>
+        <a href="{% url 'bookings:my_bookings' %}">My Bookings</a>
+        <a href="{% url 'properties:favorites' %}">Saved Properties</a>
+        <a href="{% url 'payments:history' %}">Payment History</a>
+        <a href="{% url 'chat:conversation_list' %}">Messages</a>
+        <a href="{% url 'notifications:list' %}">Notifications</a>
+        <a href="{% url 'customers:profile' %}">My Profile</a>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}My Property Listings | PG Finder Maharashtra{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h1 style="font-size: 1.75rem; font-weight: 800;">My Property Listings</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">Manage and update your listed PG rooms and hostels across Maharashtra.</p>
+    </div>
+
+    <a href="{% url 'add_property' %}" class="btn btn-primary">➕ Add New Property</a>
+  </div>
+
+  {% if properties %}
+    <div class="table-container">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Property Name</th>
+            <th>City / Area</th>
+            <th>Rent (₹)</th>
+            <th>Type</th>
+            <th>Rooms Available</th>
+            <th>Approval Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for prop in properties %}
+            <tr>
+              <td>
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                  <div style="width: 45px; height: 45px; border-radius: var(--radius-md); overflow: hidden; background: #cbd5e1; flex-shrink: 0;">
+                    {% if prop.primary_image %}
+                      <img src="{{ prop.primary_image.image.url }}" alt="{{ prop.name }}" style="width: 100%; height: 100%; object-fit: cover;">
+                    {% else %}
+                      <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #64748b;">🏢</div>
+                    {% endif %}
+                  </div>
+                  <div>
+                    <strong><a href="{% url 'property_detail' prop.id %}">{{ prop.name }}</a></strong>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">Posted on {{ prop.created_at|date:"M d, Y" }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ prop.city.name }} ({{ prop.area }})</td>
+              <td><strong>₹{{ prop.monthly_rent|floatformat:0 }}</strong>/mo</td>
+              <td><span class="badge badge-{{ prop.property_type }}">{{ prop.get_property_type_display }}</span></td>
+              <td>{{ prop.available_rooms }} / {{ prop.total_rooms }}</td>
+              <td>
+                {% if prop.status == 'approved' %}
+                  <span class="badge badge-approved">Approved</span>
+                {% elif prop.status == 'pending' %}
+                  <span class="badge badge-pending">Pending Approval</span>
+                {% elif prop.status == 'rejected' %}
+                  <span class="badge badge-rejected">Rejected</span>
+                {% else %}
+                  <span class="badge" style="background: #e2e8f0;">Inactive</span>
+                {% endif %}
+              </td>
+              <td>
+                <div style="display: flex; gap: 0.35rem;">
+                  <a href="{% url 'property_detail' prop.id %}" class="btn btn-outline btn-sm">View</a>
+                  <a href="{% url 'edit_property' prop.id %}" class="btn btn-secondary btn-sm">Edit</a>
+                  <a href="{% url 'delete_property' prop.id %}" class="btn btn-danger btn-sm">Delete</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon">🏡</div>
+      <h3>No listings created yet</h3>
+      <p>Start receiving inquiries from room seekers by listing your PG accommodation or hostel.</p>
+      <a href="{% url 'add_property' %}" class="btn btn-primary">Add Your First Listing</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

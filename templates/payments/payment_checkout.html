@@ -1,0 +1,97 @@
+
+{% extends "base.html" %}
+
+{% block title %}Booking Token Payment{% endblock %}
+
+{% block content %}
+<section class="form-container">
+    <h1>{% if payment.payment_type == "BOOKING_EXTENSION" %}Stay Extension Payment{% elif payment.payment_type == "PREMIUM_SUBSCRIPTION" %}Premium Listing Payment{% else %}Booking Token Payment{% endif %}</h1>
+
+    {% if booking %}
+        <p>Booking: #{{ booking.id }}</p>
+    {% elif payment.subscription_id %}
+        <p>Premium plan: {{ payment.subscription.plan.name }}</p>
+    {% endif %}
+    <p>Amount: ₹{{ payment.amount }}</p>
+
+    {% if gateway_enabled %}
+        {% if payment.payment_type == "BOOKING_EXTENSION" %}
+            <p>Your stay extension is confirmed only after Razorpay reports a captured payment and the server verifies the transaction.</p>
+        {% elif payment.payment_type == "PREMIUM_SUBSCRIPTION" %}
+            <p>Your listing plan activates only after Razorpay reports a captured payment and the server verifies the transaction.</p>
+        {% else %}
+            <p>Your booking is confirmed only after Razorpay reports a captured payment and the server verifies the transaction.</p>
+        {% endif %}
+        <form id="payment-confirmation" method="post" action="{{ verification_url }}" hidden>
+            {% csrf_token %}
+        </form>
+        <button class="btn btn-primary" id="start-payment" type="button">
+            {% if payment.payment_type == "BOOKING_EXTENSION" %}
+                Pay extension rent
+            {% elif payment.payment_type == "PREMIUM_SUBSCRIPTION" %}
+                Pay listing plan
+            {% else %}
+                Pay booking token
+            {% endif %}
+        </button>
+        {{ checkout_configuration|json_script:"razorpay-checkout-config" }}
+        <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+        <script>
+            const checkoutConfig = JSON.parse(
+                document.getElementById("razorpay-checkout-config").textContent
+            );
+            const confirmationForm = document.getElementById("payment-confirmation");
+            checkoutConfig.handler = function (response) {
+                Object.entries(response).forEach(function ([name, value]) {
+                    const input = document.createElement("input");
+                    input.type = "hidden";
+                    input.name = name;
+                    input.value = value;
+                    confirmationForm.appendChild(input);
+                });
+                confirmationForm.submit();
+            };
+            const checkout = new Razorpay(checkoutConfig);
+            checkout.on("payment.failed", function (response) {
+                const metadata = response.error && response.error.metadata;
+                if (!metadata || !metadata.order_id || !metadata.payment_id) {
+                    return;
+                }
+                const form = document.createElement("form");
+                form.method = "post";
+                form.action = "{{ failure_url|escapejs }}";
+                const fields = {
+                    csrfmiddlewaretoken: confirmationForm.querySelector(
+                        "[name=csrfmiddlewaretoken]"
+                    ).value,
+                    razorpay_order_id: metadata.order_id,
+                    razorpay_payment_id: metadata.payment_id
+                };
+                Object.entries(fields).forEach(function ([name, value]) {
+                    const input = document.createElement("input");
+                    input.type = "hidden";
+                    input.name = name;
+                    input.value = value;
+                    form.appendChild(input);
+                });
+                document.body.appendChild(form);
+                form.submit();
+            });
+            document.getElementById("start-payment").addEventListener("click", function () {
+                checkout.open();
+            });
+        </script>
+    {% else %}
+        <p>
+            Online payment is not configured. No payment has been processed.
+            {% if payment.payment_type == "BOOKING_EXTENSION" %}
+                This extension remains unconfirmed until a verified payment completes.
+            {% elif payment.payment_type == "PREMIUM_SUBSCRIPTION" %}
+                This listing plan remains inactive until a verified payment completes.
+            {% else %}
+                This booking remains unconfirmed until a verified payment completes.
+            {% endif %}
+        </p>
+    {% endif %}
+</section>
+{% endblock %}

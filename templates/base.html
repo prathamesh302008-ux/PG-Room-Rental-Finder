@@ -1,0 +1,71 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PG Room Rental Finder{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+<header>
+    <nav class="navbar">
+        <a href="{% url 'accounts:home' %}" class="logo">PG Room Rental Finder</a>
+
+        <div class="nav-links">
+            <a href="{% url 'accounts:home' %}">Home</a>
+            <a href="{% url 'properties:list' %}">Search PG</a>
+            <a href="{% url 'accounts:home' %}#categories">PG Categories</a>
+            <a href="{% url 'about' %}">About Us</a>
+            <a href="{% url 'contact' %}">Contact Us</a>
+
+            {% if user.is_authenticated %}
+                <a href="{% url 'accounts:password_change' %}">Change Password</a>
+                {% if user.is_staff or user.is_superuser %}
+                    <a href="{% url 'admin_dashboard' %}">Admin Dashboard</a>
+                {% elif user.role == "OWNER" %}
+                    <a href="{% url 'owners:dashboard' %}">Owner Dashboard</a>
+                {% else %}
+                    <a href="{% url 'customers:dashboard' %}">Customer Dashboard</a>
+                {% endif %}
+
+                <form method="post" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">Logout</button>
+                </form>
+            {% else %}
+                <a href="{% url 'accounts:login' %}">Login</a>
+                <a href="{% url 'accounts:register' %}">Customer Registration</a>
+                {% if owner_registration_open %}
+                    <a href="{% url 'owners:register' %}">Owner Registration</a>
+                {% endif %}
+            {% endif %}
+        </div>
+    </nav>
+</header>
+
+{% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+            <p class="{{ message.tags }}">{{ message }}</p>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<footer>
+    <p>© {% now "Y" %} PG Room Rental Finder. All rights reserved.</p>
+    <a href="{% url 'terms' %}">Terms and Conditions</a>
+    <a href="{% url 'cancellation_policy' %}">Cancellation and Refund Policy</a>
+    <a href="{% url 'privacy' %}">Privacy Policy</a>
+    <a href="{% url 'about' %}">About Us</a>
+    <a href="{% url 'contact' %}">Contact Us</a>
+</footer>
+
+</body>
+</html>

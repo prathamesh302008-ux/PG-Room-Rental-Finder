@@ -1,0 +1,17 @@
+
+{% extends "base.html" %}
+
+{% block title %}Upload Property Image{% endblock %}
+
+{% block content %}
+<section class="form-container">
+    <h1>Upload Image - {{ property.title }}</h1>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Upload Image</button>
+    </form>
+</section>
+{% endblock %}
+

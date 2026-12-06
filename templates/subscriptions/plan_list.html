@@ -1,0 +1,27 @@
+
+{% extends "base.html" %}
+
+{% block title %}Subscription Plans{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Owner Subscription Plans</h1>
+
+    {% for plan in plans %}
+        <article class="booking-card">
+            <h2>{{ plan.name }}</h2>
+            <p>{{ plan.description }}</p>
+            <p>Price: ₹{{ plan.price }}</p>
+            <p>Duration: {{ plan.duration_days }} days</p>
+            <p>Property Limit: {{ plan.property_limit }}</p>
+            <p>{% if plan.is_premium %}Premium listing{% else %}Free listing{% endif %}</p>
+
+            <a href="{% url 'subscriptions:subscribe' plan.id %}">
+                Select Plan
+            </a>
+        </article>
+    {% empty %}
+        <p>No active plans available.</p>
+    {% endfor %}
+</section>
+{% endblock %}

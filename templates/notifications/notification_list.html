@@ -1,0 +1,37 @@
+
+{% extends "base.html" %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Notifications</h1>
+
+    <form method="post" action="{% url 'notifications:read_all' %}">
+        {% csrf_token %}
+        <button type="submit">Mark All as Read</button>
+    </form>
+
+    {% for notification in notifications %}
+        <article class="booking-card">
+            <h3>{{ notification.title }}</h3>
+            <p>{{ notification.message }}</p>
+            <p>{{ notification.created_at }}</p>
+
+            {% if not notification.is_read %}
+                <form method="post" action="{% url 'notifications:read' notification.id %}">
+                    {% csrf_token %}
+                    <button type="submit">Mark as Read</button>
+                </form>
+            {% endif %}
+
+            <form method="post" action="{% url 'notifications:delete' notification.id %}">
+                {% csrf_token %}
+                <button type="submit">Delete</button>
+            </form>
+        </article>
+    {% empty %}
+        <p>No notifications.</p>
+    {% endfor %}
+</section>
+{% endblock %}

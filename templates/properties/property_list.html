@@ -1,0 +1,148 @@
+
+{% extends "base.html" %}
+
+{% block title %}Find PG Rooms{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Find Your Room</h1>
+
+    <form method="get" class="filter-form">
+        <input type="text" name="city" placeholder="Enter city"
+               value="{{ request.GET.city }}">
+        <input type="search" name="location" placeholder="Neighbourhood or PIN code"
+               value="{{ request.GET.location }}">
+        <select name="gender">
+            <option value="">Any property preference</option>
+            {% for value, label in property_genders %}
+                <option value="{{ value }}" {% if request.GET.gender == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="type">
+            <option value="">All Categories</option>
+            {% for value, label in property_categories %}
+                <option value="{{ value }}" {% if request.GET.type == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <input type="number" min="0" name="min_rent" placeholder="Minimum monthly rent"
+               value="{{ request.GET.min_rent }}">
+        <input type="number" name="max_rent"
+               placeholder="Maximum monthly rent"
+               value="{{ request.GET.max_rent }}">
+        <input type="number" min="1" name="beds" placeholder="Minimum available beds"
+               value="{{ request.GET.beds }}">
+        <fieldset>
+            <legend>Search around map location</legend>
+            <label for="search-latitude">Latitude</label>
+            <input id="search-latitude" name="near_lat" type="number" step="any" value="{{ request.GET.near_lat }}">
+            <label for="search-longitude">Longitude</label>
+            <input id="search-longitude" name="near_lng" type="number" step="any" value="{{ request.GET.near_lng }}">
+            <label for="search-radius">Radius (km)</label>
+            <input id="search-radius" name="radius_km" type="number" min="1" max="100" value="{{ request.GET.radius_km|default:'10' }}">
+        </fieldset>
+        <select name="food">
+            <option value="">Any food availability</option>
+            <option value="yes" {% if request.GET.food == "yes" %}selected{% endif %}>Food available</option>
+            <option value="no" {% if request.GET.food == "no" %}selected{% endif %}>No food</option>
+        </select>
+        <fieldset>
+            <legend>Facilities</legend>
+            {% for value, label in facility_options %}
+                <label>
+                    <input type="checkbox" name="facility" value="{{ value }}"
+                           {% if value in selected_facilities %}checked{% endif %}>
+                    {{ label }}
+                </label>
+            {% endfor %}
+        </fieldset>
+        <select name="sort">
+            <option value="latest" {% if request.GET.sort == "latest" or not request.GET.sort %}selected{% endif %}>Latest</option>
+            <option value="rent_asc" {% if request.GET.sort == "rent_asc" %}selected{% endif %}>Rent: low to high</option>
+            <option value="rent_desc" {% if request.GET.sort == "rent_desc" %}selected{% endif %}>Rent: high to low</option>
+        </select>
+
+        <button type="submit">Search</button>
+        <a href="{% url 'properties:list' %}">Clear filters</a>
+    </form>
+
+    {% if maps_api_key %}
+        <h2>Explore properties on the map</h2>
+        <p>Click the map to set a nearby search point, then submit the location filters.</p>
+        <div id="property-search-map" class="interactive-map" aria-label="Property discovery map"></div>
+        {{ map_properties|json_script:"property-map-markers" }}
+        <script>
+            function initPropertySearchMap() {
+                const center = {lat: 19.7515, lng: 75.7139};
+                const map = new google.maps.Map(
+                    document.getElementById("property-search-map"),
+                    {center: center, zoom: 6}
+                );
+                const latitudeField = document.getElementById("search-latitude");
+                const longitudeField = document.getElementById("search-longitude");
+                let searchMarker = null;
+                function setSearchPoint(point) {
+                    const coords = point.toJSON ? point.toJSON() : point;
+                    latitudeField.value = coords.lat.toFixed(7);
+                    longitudeField.value = coords.lng.toFixed(7);
+                    if (searchMarker) {
+                        searchMarker.setMap(null);
+                    }
+                    searchMarker = new google.maps.Marker({map: map, position: coords});
+                }
+                map.addListener("click", event => setSearchPoint(event.latLng));
+                const properties = JSON.parse(
+                    document.getElementById("property-map-markers").textContent
+                );
+                const infoWindow = new google.maps.InfoWindow();
+                properties.forEach(property => {
+                    const marker = new google.maps.Marker({
+                        map: map,
+                        position: {lat: property.lat, lng: property.lng},
+                        title: property.title
+                    });
+                    marker.addListener("click", () => {
+                        const link = document.createElement("a");
+                        link.href = property.url;
+                        link.textContent = property.title;
+                        infoWindow.setContent(link);
+                        infoWindow.open(map, marker);
+                    });
+                });
+            }
+        </script>
+        <script async defer src="https://maps.googleapis.com/maps/api/js?key={{ maps_api_key|urlencode }}&callback=initPropertySearchMap"></script>
+    {% endif %}
+
+    <div class="property-grid">
+        {% for property in properties %}
+            <article class="property-card">
+                {% with property.images.all|first as photo %}
+                    {% if photo %}
+                        <img src="{{ photo.image.url }}" alt="{{ property.title }}">
+                    {% endif %}
+                {% endwith %}
+
+                <h2>{{ property.title }}</h2>
+                <p>{{ property.city }}, {{ property.state }}</p>
+                <p>₹{{ property.monthly_rent }} / month</p>
+                <p>{{ property.get_property_type_display }}</p>
+
+                <a href="{% url 'properties:detail' property.slug %}">
+                    View Details
+                </a>
+            </article>
+        {% empty %}
+            <p>No approved properties found.</p>
+        {% endfor %}
+    </div>
+    {% if page_obj.has_other_pages %}
+        <nav class="pagination" aria-label="Search results pages">
+            {% if page_obj.has_previous %}<a href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+            <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}<a href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+        </nav>
+    {% endif %}
+</section>
+{% endblock %}

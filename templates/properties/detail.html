@@ -1,0 +1,685 @@
+```django
+{% extends "base.html" %}
+
+{% block title %}{{ property.name }} - {{ property.city.name }} | PG Finder Maharashtra{% endblock %}
+
+{% block extra_css %}
+<style>
+.detail-page {
+    padding: 28px 0 56px;
+    color: var(--text-color, #172b4d);
+}
+.detail-breadcrumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    align-items: center;
+    margin-bottom: 22px;
+    color: var(--text-muted, #64748b);
+    font-size: 13px;
+}
+.detail-breadcrumbs a {
+    color: var(--primary-color, #123b5d);
+    text-decoration: none;
+}
+.detail-breadcrumbs a:hover { text-decoration: underline; }
+
+.details-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 24px;
+    align-items: start;
+}
+.detail-main { min-width: 0; }
+
+.gallery-main {
+    height: 390px;
+    overflow: hidden;
+    border-radius: 18px;
+    background: #e9eef5;
+    position: relative;
+}
+.gallery-main img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.gallery-placeholder {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    font-size: 76px;
+    color: #64748b;
+}
+.gallery-thumbs {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 12px 1px 4px;
+}
+.gallery-thumb {
+    flex: 0 0 90px;
+    width: 90px;
+    height: 68px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    cursor: pointer;
+}
+.gallery-thumb.active { border-color: var(--accent-color, #13a89e); }
+.gallery-thumb img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+.gallery-thumb:focus-visible {
+    outline: 3px solid var(--accent-color, #13a89e);
+    outline-offset: 3px;
+}
+
+.details-card,
+.owner-card {
+    background: var(--card-bg, #fff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 5px 22px rgba(15, 35, 60, .045);
+}
+.details-card { margin-top: 20px; }
+.detail-title {
+    margin: 12px 0 8px;
+    font-size: clamp(24px, 3vw, 32px);
+    line-height: 1.25;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+.detail-location {
+    margin: 0;
+    color: var(--text-muted, #64748b);
+    font-size: 14px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+.detail-topline {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+.detail-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+.badge-approved,
+.badge-pending {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+}
+.badge-approved { color: #087443; background: #dcfce7; }
+.badge-pending { color: #92400e; background: #fef3c7; }
+
+.details-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 24px 0;
+}
+.meta-item {
+    min-width: 0;
+    padding: 16px 12px;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 12px;
+    background: var(--bg-color, #f5f7fb);
+}
+.meta-item label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--text-muted, #64748b);
+    font-size: 12px;
+}
+.meta-item span {
+    display: block;
+    font-size: 16px;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+.detail-section { margin-top: 26px; }
+.detail-section h3,
+.owner-card h3 {
+    margin: 0 0 12px;
+    font-size: 18px;
+    font-weight: 750;
+}
+.detail-description {
+    color: var(--text-color, #334155);
+    line-height: 1.85;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+.amenities-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+.amenity-item {
+    padding: 12px 13px;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 10px;
+    background: var(--bg-color, #f8fafc);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.house-rules {
+    padding: 15px;
+    border: 1px solid #f4d48b;
+    border-radius: 12px;
+    background: #fffbeb;
+    color: #854d0e;
+    line-height: 1.7;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+.detail-map {
+    display: block;
+    width: 100%;
+    height: 280px;
+    border: 0;
+    border-radius: 12px;
+    background: #eef2f7;
+}
+.detail-muted {
+    color: var(--text-muted, #64748b);
+    font-size: 13px;
+    line-height: 1.7;
+}
+.detail-meta-footer {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color, #e2e8f0);
+    color: var(--text-muted, #64748b);
+    font-size: 12px;
+    line-height: 1.8;
+}
+.owner-column { min-width: 0; }
+.owner-card { position: sticky; top: 20px; }
+.owner-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    background: var(--bg-color, #f5f7fb);
+}
+.owner-avatar {
+    display: flex;
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #dcecf7;
+    color: var(--primary-color, #123b5d);
+    font-size: 21px;
+}
+.owner-name {
+    display: block;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+.owner-role {
+    display: block;
+    margin-top: 3px;
+    color: var(--text-muted, #64748b);
+    font-size: 12px;
+}
+.detail-form .form-group { margin-bottom: 14px; }
+.detail-form label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 650;
+}
+.detail-form .form-control {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.detail-form textarea { resize: vertical; }
+.detail-form .btn { width: 100%; }
+.detail-form input,
+.detail-form select,
+.detail-form textarea { margin-bottom: 2px; }
+
+.review-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.review-card { margin-top: 12px; padding: 18px; }
+.review-card p { line-height: 1.7; overflow-wrap: anywhere; }
+.review-card .form-control { margin: 5px 0 12px; }
+.detail-formset p { margin: 0 0 14px; }
+.detail-formset label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 650;
+    font-size: 13px;
+}
+.detail-formset input,
+.detail-formset select,
+.detail-formset textarea {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.detail-formset ul.errorlist {
+    color: #b91c1c;
+    font-size: 12px;
+}
+.detail-safety {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color, #e2e8f0);
+    color: var(--text-muted, #64748b);
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.7;
+}
+@media (max-width: 1000px) {
+    .details-grid { grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
+    .details-card, .owner-card { padding: 19px; }
+    .details-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+    .detail-page { padding-top: 18px; }
+    .details-grid { grid-template-columns: minmax(0, 1fr); }
+    .owner-card { position: static; }
+    .gallery-main { height: clamp(220px, 58vw, 350px); }
+    .detail-title { font-size: 25px; }
+}
+@media (max-width: 420px) {
+    .details-card, .owner-card { padding: 15px; border-radius: 14px; }
+    .details-meta-grid { gap: 8px; }
+    .meta-item { padding: 12px 9px; }
+    .meta-item span { font-size: 14px; }
+    .amenities-grid { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container detail-page">
+
+    <nav class="detail-breadcrumbs" aria-label="Breadcrumb">
+        <a href="{% url 'accounts:home' %}">Home</a>
+        <span>›</span>
+        <a href="{% url 'property_list' %}">Rooms</a>
+        <span>›</span>
+        <a href="{% url 'property_list' %}?city={{ property.city.name|urlencode }}">{{ property.city.name }}</a>
+        <span>›</span>
+        <span>{{ property.name }}</span>
+    </nav>
+
+    <div class="details-grid">
+
+        <main class="detail-main">
+
+            <!-- Property image gallery -->
+            <div class="gallery-main">
+                {% if property.primary_image %}
+                    <img
+                        id="mainGalleryImg"
+                        src="{{ property.primary_image.image.url }}"
+                        alt="{{ property.name }}"
+                        fetchpriority="high"
+                    >
+                {% elif property.images.all %}
+                    {% with first_image=property.images.all|first %}
+                        {% if first_image %}
+                            <img id="mainGalleryImg" src="{{ first_image.image.url }}" alt="{{ property.name }}" fetchpriority="high">
+                        {% else %}
+                            <div class="gallery-placeholder" role="img" aria-label="No property image">🏢</div>
+                        {% endif %}
+                    {% endwith %}
+                {% else %}
+                    <div class="gallery-placeholder" role="img" aria-label="No property image">🏢</div>
+                {% endif %}
+            </div>
+
+            {% if property.images.count > 1 %}
+                <div class="gallery-thumbs" aria-label="Property photos">
+                    {% for img in property.images.all %}
+                        <div
+                            class="gallery-thumb {% if img == property.primary_image or forloop.first and not property.primary_image %}active{% endif %}"
+                            data-full-img="{{ img.image.url }}"
+                            role="button"
+                            tabindex="0"
+                            aria-label="View property photo {{ forloop.counter }}"
+                        >
+                            <img src="{{ img.image.url }}" alt="Property photo {{ forloop.counter }}" loading="lazy">
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <!-- Property overview -->
+            <section class="details-card">
+                <div class="detail-topline">
+                    <div>
+                        <div class="detail-badges">
+                            <span class="badge badge-{{ property.property_type }}">{{ property.get_property_type_display }}</span>
+                            <span class="badge badge-gender">{{ property.get_gender_display }}</span>
+
+                            {% if property.status == 'approved' and property.is_approved %}
+                                <span class="badge-approved">✓ Approved Listing</span>
+                            {% else %}
+                                <span class="badge-pending">⏳ Pending Approval</span>
+                            {% endif %}
+                        </div>
+
+                        <h1 class="detail-title">{{ property.name }}</h1>
+
+                        <p class="detail-location">
+                            📍
+                            {% if property.show_exact_location %}
+                                {{ property.address }},
+                            {% endif %}
+                            {{ property.area }}, {{ property.city.name }}, {{ property.district.name }}
+                            {% if property.show_exact_location %} - {{ property.pincode }}{% endif %}
+                        </p>
+                    </div>
+
+                    {% if user.is_authenticated %}
+                        <button
+                            type="button"
+                            class="btn btn-outline js-favorite-btn {% if is_favorite %}active{% endif %}"
+                            data-property-id="{{ property.id }}"
+                            aria-pressed="{% if is_favorite %}true{% else %}false{% endif %}"
+                        >
+                            {% if is_favorite %}❤️ Saved{% else %}♡ Save Room{% endif %}
+                        </button>
+                    {% endif %}
+                </div>
+
+                <div class="details-meta-grid">
+                    <div class="meta-item">
+                        <label>Monthly Rent</label>
+                        <span style="color: var(--primary-color, #123b5d);">₹{{ property.monthly_rent|floatformat:0 }}</span>
+                    </div>
+                    <div class="meta-item">
+                        <label>Security Deposit</label>
+                        <span>₹{{ property.security_deposit|floatformat:0 }}</span>
+                    </div>
+                    <div class="meta-item">
+                        <label>Room Type</label>
+                        <span>{{ property.get_room_type_display }}</span>
+                    </div>
+                    <div class="meta-item">
+                        <label>Availability</label>
+                        <span>{{ property.available_rooms }} / {{ property.total_rooms }}</span>
+                    </div>
+                </div>
+
+                <section class="detail-section">
+                    <h3>About This Property</h3>
+                    <div class="detail-description">{{ property.description|default:"The owner has not added a property description yet." }}</div>
+                </section>
+
+                <section class="detail-section">
+                    <h3>Amenities & Facilities</h3>
+                    <div class="amenities-grid">
+                        {% if property.wifi %}<div class="amenity-item">📶 Wi-Fi Internet</div>{% endif %}
+                        {% if property.ac %}<div class="amenity-item">❄️ Air Conditioning</div>{% endif %}
+                        {% if property.food_available %}<div class="amenity-item">🍱 Food Available</div>{% endif %}
+                        {% if property.furnished %}<div class="amenity-item">🛏️ Furnished</div>{% endif %}
+                        {% if property.parking %}<div class="amenity-item">🅿️ Vehicle Parking</div>{% endif %}
+                        {% if property.attached_bathroom %}<div class="amenity-item">🚿 Attached Bathroom</div>{% endif %}
+                        {% if property.laundry %}<div class="amenity-item">🧺 Laundry Facility</div>{% endif %}
+                        {% if property.power_backup %}<div class="amenity-item">⚡ Power Backup</div>{% endif %}
+                        {% if property.security %}<div class="amenity-item">🛡️ Security / CCTV</div>{% endif %}
+
+                        {% for amenity in property.amenities.all %}
+                            <div class="amenity-item">✨ {{ amenity.name }}</div>
+                        {% endfor %}
+                    </div>
+
+                    {% if not property.wifi and not property.ac and not property.food_available and not property.furnished and not property.parking and not property.attached_bathroom and not property.laundry and not property.power_backup and not property.security %}
+                        {% if not property.amenities.all %}
+                            <p class="detail-muted">No additional amenities have been listed.</p>
+                        {% endif %}
+                    {% endif %}
+                </section>
+
+                {% if property.house_rules %}
+                    <section class="detail-section">
+                        <h3>House Rules & Information</h3>
+                        <div class="house-rules">📌 {{ property.house_rules }}</div>
+                    </section>
+                {% endif %}
+
+                <div class="detail-meta-footer">
+                    Posted on {{ property.created_at|date:"F d, Y" }}
+                    <span> · Property ID: #MH-PG-{{ property.id }}</span>
+                </div>
+
+                <section class="detail-section">
+                    <h3>Approximate Location</h3>
+                    {% if property.latitude and property.longitude %}
+                        <iframe
+                            class="detail-map"
+                            title="Approximate property location"
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade"
+                            src="https://www.openstreetmap.org/export/embed.html?layer=mapnik&amp;marker={{ property.latitude }},{{ property.longitude }}"
+                        ></iframe>
+                        <p class="detail-muted">Map pin indicates the location provided for this listing. Confirm the exact address with the owner.</p>
+                    {% else %}
+                        <p class="detail-muted">The owner has not provided a map location yet.</p>
+                    {% endif %}
+                </section>
+            </section>
+
+            {% if user.is_authenticated %}
+                <section class="details-card">
+                    <h3>📅 Request a Visit</h3>
+                    <p class="detail-muted">Send a visit request to coordinate a convenient time with the listing owner.</p>
+                    <form class="detail-form detail-formset" method="post" action="{% url 'request_visit' property.id %}">
+                        {% csrf_token %}
+                        {{ visit_form.as_p }}
+                        <button class="btn btn-primary" type="submit">Request Property Visit</button>
+                    </form>
+                </section>
+
+                <section class="details-card">
+                    <h3>✍️ Review This Property</h3>
+                    <p class="detail-muted">Share your experience to help other room seekers make an informed decision.</p>
+                    <form class="detail-form detail-formset" method="post" action="{% url 'create_review' property.id %}">
+                        {% csrf_token %}
+                        {{ review_form.as_p }}
+                        <button class="btn btn-outline" type="submit">Submit Review</button>
+                    </form>
+                </section>
+            {% endif %}
+
+            <!-- Existing reviews -->
+            <section class="details-card">
+                <div class="review-heading">
+                    <h3>Resident Reviews</h3>
+                    {% if review_average %}
+                        <span class="badge badge-approved">★ {{ review_average|floatformat:1 }} / 5</span>
+                    {% endif %}
+                </div>
+
+                {% for review in reviews %}
+                    <article class="details-card review-card">
+                        <strong>
+                            ★ {{ review.rating }}/5 ·
+                            {{ review.user.get_full_name|default:review.user.username }}
+                        </strong>
+
+                        {% if review.is_verified_stay %}
+                            <span class="badge-approved">Verified Stay</span>
+                        {% endif %}
+
+                        <p>{{ review.body|linebreaksbr }}</p>
+
+                        {% if user.is_authenticated and review.user_id == user.id %}
+                            <form method="post" action="{% url 'edit_review' review.id %}" class="detail-form" style="margin-top: 14px;">
+                                {% csrf_token %}
+
+                                <label for="review-rating-{{ review.id }}">Rating</label>
+                                <select id="review-rating-{{ review.id }}" name="rating" class="form-control" required>
+                                    {% for value, label in review_form.fields.rating.choices %}
+                                        <option value="{{ value }}" {% if review.rating|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+
+                                <label for="review-body-{{ review.id }}">Your Review</label>
+                                <textarea id="review-body-{{ review.id }}" name="body" class="form-control" rows="3" required>{{ review.body }}</textarea>
+
+                                <button class="btn btn-outline btn-sm" type="submit">Update Review</button>
+                            </form>
+
+                            <form method="post" action="{% url 'delete_review' review.id %}" style="margin-top: 8px;">
+                                {% csrf_token %}
+                                <button class="btn btn-danger btn-sm" type="submit">Delete Review</button>
+                            </form>
+                        {% endif %}
+                    </article>
+                {% empty %}
+                    <p class="detail-muted" style="margin-top: 15px;">No reviews yet. Be the first to share a review if you have stayed here.</p>
+                {% endfor %}
+            </section>
+
+        </main>
+
+        <!-- Owner contact and inquiry -->
+        <aside class="owner-column">
+            <div class="owner-card">
+                <h3>Contact Property Owner</h3>
+
+                <div class="owner-profile">
+                    <div class="owner-avatar" aria-hidden="true">👤</div>
+                    <div>
+                        <span class="owner-name">{{ property.owner.first_name|default:property.owner.username }}</span>
+                        <span class="owner-role">Property Owner</span>
+                    </div>
+                </div>
+
+                {% if user.is_authenticated %}
+                    <form method="post" action="{% url 'send_inquiry' property.id %}" class="detail-form">
+                        {% csrf_token %}
+
+                        <div class="form-group">
+                            <label for="inquiry-name">Your Name</label>
+                            <input
+                                type="text"
+                                name="name"
+                                id="inquiry-name"
+                                class="form-control"
+                                value="{{ user.first_name|default:user.username }}"
+                                autocomplete="name"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="inquiry-phone">Your Phone Number</label>
+                            <input
+                                type="tel"
+                                name="phone"
+                                id="inquiry-phone"
+                                class="form-control"
+                                value="{{ user.profile.phone|default:'' }}"
+                                placeholder="e.g. 9876543210"
+                                autocomplete="tel"
+                                inputmode="tel"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="inquiry-message">Message for Owner</label>
+                            <textarea
+                                name="message"
+                                id="inquiry-message"
+                                class="form-control"
+                                rows="4"
+                                required
+>Hi, I am interested in {{ property.name }}. Please share details about room availability.</textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-block">📩 Send Inquiry</button>
+                    </form>
+                {% else %}
+                    <p class="detail-muted" style="margin-bottom: 16px;">
+                        Please log in to send an inquiry or access contact features.
+                    </p>
+                    <a href="{% url 'login' %}?next={{ request.path|urlencode }}" class="btn btn-primary btn-block">
+                        Log In to Contact Owner
+                    </a>
+                {% endif %}
+
+                <div class="detail-safety">
+                    🛡️ <strong>Stay safe</strong><br>
+                    Verify the property, arrange a visit and confirm all charges before making any payment.
+                </div>
+            </div>
+        </aside>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const mainImage = document.getElementById("mainGalleryImg");
+    const thumbnails = document.querySelectorAll(".gallery-thumb[data-full-img]");
+
+    function selectThumbnail(thumbnail) {
+        if (!mainImage || !thumbnail) return;
+
+        const imageUrl = thumbnail.getAttribute("data-full-img");
+        if (!imageUrl) return;
+
+        mainImage.src = imageUrl;
+
+        thumbnails.forEach(function (item) {
+            item.classList.remove("active");
+        });
+
+        thumbnail.classList.add("active");
+    }
+
+    thumbnails.forEach(function (thumbnail) {
+        thumbnail.addEventListener("click", function () {
+            selectThumbnail(thumbnail);
+        });
+
+        thumbnail.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                selectThumbnail(thumbnail);
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
+```

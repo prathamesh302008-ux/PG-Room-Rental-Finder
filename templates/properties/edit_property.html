@@ -1,0 +1,49 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Edit Property{% endblock %}
+
+{% block content %}
+<section class="form-container">
+    <h1>Edit Property</h1>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <h3>Choose property location</h3>
+        <label for="property-location-search">Search in Maharashtra</label>
+        <input id="property-location-search" type="search" placeholder="Search a place">
+        {% if maps_api_key %}
+            <div id="property-location-map" class="interactive-map" aria-label="Property location picker"></div>
+            <p>Click the map to set the property's coordinates.</p>
+        {% else %}
+            <p>Google Maps is not configured. You may enter latitude and longitude manually.</p>
+        {% endif %}
+        <button type="submit">Update Property</button>
+    </form>
+
+    <a href="{% url 'properties:upload_image' property.id %}">
+        Upload Property Images
+    </a>
+    <h2>Property photos</h2>
+    {% for image in property.images.all %}
+        <article class="booking-card">
+            <img src="{{ image.image.url }}" alt="{{ image.caption|default:property.title }}">
+            <p>{% if image.is_primary %}Primary photo{% else %}Property photo{% endif %}</p>
+            <p>{{ image.caption }}</p>
+            <a href="{% url 'properties:edit_image' property.pk image.pk %}">Replace or edit</a>
+            <form method="post" action="{% url 'properties:delete_image' property.pk image.pk %}">
+                {% csrf_token %}
+                <button type="submit">Delete photo</button>
+            </form>
+        </article>
+    {% empty %}
+        <p>No photos uploaded yet.</p>
+    {% endfor %}
+</section>
+{% if maps_api_key %}
+<script src="{% static 'js/property_location_picker.js' %}" defer></script>
+<script async defer src="https://maps.googleapis.com/maps/api/js?key={{ maps_api_key|urlencode }}&libraries=places&callback=initPropertyLocationPicker"></script>
+{% endif %}
+{% endblock %}

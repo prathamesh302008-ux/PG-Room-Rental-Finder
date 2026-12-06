@@ -1,0 +1,53 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-heading">
+        <div>
+            <p class="dashboard-eyebrow">PROPERTY MANAGEMENT</p>
+            <h1>Owner Dashboard</h1>
+            <p>Welcome, {{ request.user.first_name|default:request.user.username }}!</p>
+        </div>
+        <a class="dashboard-button" href="{% url 'add_property' %}">
+            + Add Room
+        </a>
+    </div>
+
+    <div class="dashboard-stats">
+        <div class="dashboard-card">
+            <span>Total Listings</span>
+            <strong>{{ total_listings }}</strong>
+        </div>
+        <div class="dashboard-card">
+            <span>Account</span>
+            <strong>Owner</strong>
+        </div>
+    </div>
+
+    <section class="dashboard-section">
+        <h2>Your Room Listings</h2>
+
+        {% for property in properties %}
+        <article class="listing-row">
+            <div>
+                <h3>{{ property.title }}</h3>
+                <p>{{ property.city|default:"Maharashtra" }}</p>
+                <strong>₹{{ property.rent }}/month</strong>
+            </div>
+            <a href="{% url 'edit_property' property.pk %}">
+                Edit Listing
+            </a>
+        </article>
+        {% empty %}
+        <div class="dashboard-empty">
+            <h3>No rooms listed yet</h3>
+            <p>Add your first PG or rental room to get started.</p>
+            <a class="dashboard-button" href="{% url 'add_property' %}">
+                Add Your First Room
+            </a>
+        </div>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}

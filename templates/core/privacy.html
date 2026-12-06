@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy Policy | PG Room Rental Finder{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Privacy Policy</h1>
+    <p>We use the account, contact and booking information you provide to operate the rental finder, verify owner applications, process bookings and respond to support requests.</p>
+    <h2>Information access</h2>
+    <p>Customers can access their own profile, bookings and payment records. Owners can access their own listings and information needed to manage bookings. Administrators may access platform records to operate and moderate the service.</p>
+    <h2>Payments</h2>
+    <p>Payment card details are not stored by this platform. Online transactions will be handled by the configured payment gateway when one is enabled.</p>
+    <h2>Documents and retention</h2>
+    <p>Owner verification documents are used for verification and are accessible to authorized administrators. Contact requests, account information and transaction records are retained as needed to operate the service and meet applicable legal requirements.</p>
+    <h2>Contact</h2>
+    <p>Use the <a href="{% url 'contact' %}">Contact Us</a> page to ask a privacy question or request help with your information.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+
+{% extends "base.html" %}
+
+{% block title %}Cancel Booking{% endblock %}
+
+{% block content %}
+<section class="form-container">
+    <h1>Cancel Booking #{{ booking.id }}</h1>
+    <p>Estimated token refund under the cancellation policy: ₹{{ refund_amount }}.</p>
+    <p>Refund is subject to the cancellation rules shown in the Terms and Conditions and is not considered processed until its status is updated.</p>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Confirm Cancellation</button>
+    </form>
+</section>
+{% endblock %}

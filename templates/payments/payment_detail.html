@@ -1,0 +1,31 @@
+
+{% extends "base.html" %}
+
+{% block title %}Payment Details{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Payment Details</h1>
+
+    <p>Booking: #{{ booking.id }}</p>
+    <p>Property: {{ booking.property.title }}</p>
+    <p>Token Amount: ₹{{ booking.token_amount }}</p>
+
+    {% for payment in payments %}
+        <p>Payment #{{ payment.id }}: ₹{{ payment.amount }}</p>
+        <p>Status: {{ payment.get_status_display }}</p>
+        {% for refund in payment.refunds.all %}
+            <p>Refund #{{ refund.id }}: ₹{{ refund.amount }} — {{ refund.get_status_display }}</p>
+            {% if refund.gateway_refund_id %}<p>Razorpay refund ID: {{ refund.gateway_refund_id }}</p>{% endif %}
+        {% endfor %}
+    {% empty %}
+        <p>No payment records found.</p>
+    {% endfor %}
+    <h2>Refund requests</h2>
+    {% for refund in refunds %}
+        <p>₹{{ refund.amount }} — {{ refund.get_status_display }} ({{ refund.requested_at|date:"M j, Y H:i" }})</p>
+    {% empty %}
+        <p>No refunds have been requested.</p>
+    {% endfor %}
+</section>
+{% endblock %}

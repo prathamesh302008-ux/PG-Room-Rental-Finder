@@ -1,0 +1,27 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Subscription{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>My Subscriptions</h1>
+
+    {% for subscription in subscriptions %}
+        <article class="booking-card">
+            <h2>{{ subscription.plan.name }}</h2>
+            <p>Status: {{ subscription.get_status_display }}</p>
+            <p>Start: {{ subscription.start_date|default:"Not activated" }}</p>
+            <p>End: {{ subscription.end_date|default:"Not activated" }}</p>
+            {% if subscription.status == "PENDING" and subscription.plan.price > 0 %}
+                <form method="post" action="{% url 'payments:subscription_initiate' subscription.id %}">
+                    {% csrf_token %}
+                    <button type="submit">Pay ₹{{ subscription.plan.price }} and activate</button>
+                </form>
+            {% endif %}
+        </article>
+    {% empty %}
+        <p>You do not have any subscriptions.</p>
+    {% endfor %}
+</section>
+{% endblock %}

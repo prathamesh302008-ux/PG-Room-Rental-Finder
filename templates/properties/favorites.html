@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Saved Properties{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Saved Properties</h1>
+    <div class="property-grid">
+        {% for favorite in favorites %}
+            <article class="property-card">
+                {% with favorite.property.images.all|first as photo %}
+                    {% if photo %}<img src="{{ photo.image.url }}" alt="{{ favorite.property.title }}">{% endif %}
+                {% endwith %}
+                <h2>{{ favorite.property.title }}</h2>
+                <p>{{ favorite.property.city }}, {{ favorite.property.state }}</p>
+                <p>₹{{ favorite.property.monthly_rent }} / month</p>
+                <a href="{% url 'properties:detail' favorite.property.slug %}">View Details</a>
+            </article>
+        {% empty %}
+            <p>You have not saved any properties yet.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

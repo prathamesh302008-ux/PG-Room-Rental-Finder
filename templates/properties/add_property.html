@@ -1,0 +1,58 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Add Property{% endblock %}
+
+{% block content %}
+
+<section class="form-container">
+
+    <h1>Add New Property</h1>
+
+    <p>
+        Enter your property details and upload property photos.
+    </p>
+
+    <form method="POST" enctype="multipart/form-data">
+
+        {% csrf_token %}
+
+        <h3>Property Information</h3>
+
+        {{ form.as_p }}
+        <h3>Choose property location</h3>
+        <label for="property-location-search">Search in Maharashtra</label>
+        <input id="property-location-search" type="search" placeholder="Search a place">
+        {% if maps_api_key %}
+            <div id="property-location-map" class="interactive-map" aria-label="Property location picker"></div>
+            <p>Click the map to set the property's coordinates.</p>
+        {% else %}
+            <p>Google Maps is not configured. You may enter latitude and longitude manually.</p>
+        {% endif %}
+
+        <hr>
+
+        <h3>Property Photos</h3>
+
+        <p>
+            You can upload maximum 8 photos.
+            Each photo must be below 5 MB.
+        </p>
+
+        {{ image_form.as_p }}
+
+        <button type="submit">
+            Submit Property
+        </button>
+
+    </form>
+
+</section>
+
+{% if maps_api_key %}
+<script src="{% static 'js/property_location_picker.js' %}" defer></script>
+<script async defer src="https://maps.googleapis.com/maps/api/js?key={{ maps_api_key|urlencode }}&libraries=places&callback=initPropertyLocationPicker"></script>
+{% endif %}
+
+{% endblock %}

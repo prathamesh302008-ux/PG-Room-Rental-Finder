@@ -1,0 +1,16 @@
+
+{% extends "base.html" %}
+
+{% block title %}Write Review{% endblock %}
+
+{% block content %}
+<section class="form-container">
+    <h1>Review {{ property.title }}</h1>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Submit Review</button>
+    </form>
+</section>
+{% endblock %}

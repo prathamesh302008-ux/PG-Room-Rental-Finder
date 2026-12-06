@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Find Your Perfect PG & Room | PG Room Rental Finder{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Find Your Perfect PG &amp; Room.</h1>
+    <p>Explore verified monthly accommodation for students and working professionals across Maharashtra.</p>
+    <form method="get" action="{% url 'properties:list' %}" class="filter-form">
+        <input type="search" name="location" placeholder="City, neighbourhood or PIN code" aria-label="Location">
+        <select name="type" aria-label="PG category">
+            <option value="">All PG categories</option>
+            {% for value, label in property_categories %}
+                <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+        </select>
+        <input type="number" min="0" name="max_rent" placeholder="Maximum monthly rent" aria-label="Maximum monthly rent">
+        <button type="submit">Search PGs</button>
+    </form>
+    <a href="{% url 'properties:list' %}" class="btn">Browse all rooms</a>
+</section>
+
+<section class="categories" id="categories">
+    <h2>Explore PG Categories</h2>
+    <div class="category-grid">
+        {% for value, label in property_categories %}
+            <a href="{% url 'properties:list' %}?type={{ value }}">{{ label }}</a>
+        {% endfor %}
+    </div>
+</section>
+
+{% if featured_properties %}
+<section class="categories">
+    <h2>Featured PGs</h2>
+    <div class="property-grid">
+        {% for property in featured_properties %}
+            <article class="property-card">
+                {% with property.images.all|first as photo %}
+                    {% if photo %}<img src="{{ photo.image.url }}" alt="{{ property.title }}">{% endif %}
+                {% endwith %}
+                <h3>{{ property.title }}</h3>
+                <p>{{ property.city }}, {{ property.state }}</p>
+                <p>₹{{ property.monthly_rent }} / month</p>
+                <a href="{% url 'properties:detail' property.slug %}">View property</a>
+            </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<section class="categories">
+    <h2>Recently Added</h2>
+    <div class="property-grid">
+        {% for property in recent_properties %}
+            <article class="property-card">
+                {% with property.images.all|first as photo %}
+                    {% if photo %}<img src="{{ photo.image.url }}" alt="{{ property.title }}">{% endif %}
+                {% endwith %}
+                <h3>{{ property.title }}</h3>
+                <p>{{ property.city }}, {{ property.state }}</p>
+                <p>₹{{ property.monthly_rent }} / month</p>
+                <a href="{% url 'properties:detail' property.slug %}">View property</a>
+            </article>
+        {% empty %}
+            <p>No approved and available properties yet. Please check back soon.</p>
+        {% endfor %}
+    </div>
+</section>
+
+{% if popular_locations %}
+<section class="categories">
+    <h2>Popular Locations</h2>
+    <div class="category-grid">
+        {% for location in popular_locations %}
+            <a href="{% url 'properties:list' %}?location={{ location|urlencode }}">{{ location }}</a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<section class="categories">
+    <h2>How It Works</h2>
+    <div class="category-grid">
+        <div><h3>Search</h3><p>Filter approved listings by location, room type and monthly rent.</p></div>
+        <div><h3>Book</h3><p>Reserve a bed with the configured booking token. Minimum stay is one month.</p></div>
+        <div><h3>Move in</h3><p>Pay the remaining rent directly at the property. No security deposit is collected through the platform.</p></div>
+    </div>
+</section>
+{% endblock %}

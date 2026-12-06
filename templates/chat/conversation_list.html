@@ -1,0 +1,28 @@
+
+{% extends "base.html" %}
+
+{% block title %}Messages{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Messages</h1>
+
+    {% for conversation in conversations %}
+        <article class="booking-card">
+            <h2>{{ conversation.property.title }}</h2>
+
+            {% if request.user == conversation.tenant %}
+                <p>Owner: {{ conversation.owner.username }}</p>
+            {% else %}
+                <p>Customer: {{ conversation.tenant.username }}</p>
+            {% endif %}
+
+            <a href="{% url 'chat:conversation' conversation.id %}">
+                Open Conversation
+            </a>
+        </article>
+    {% empty %}
+        <p>No conversations yet.</p>
+    {% endfor %}
+</section>
+{% endblock %}

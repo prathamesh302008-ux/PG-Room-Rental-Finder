@@ -1,0 +1,27 @@
+
+{% extends "base.html" %}
+
+{% block title %}Book Property{% endblock %}
+
+{% block content %}
+<section class="form-container">
+    <h1>Book {{ property.title }}</h1>
+
+    <p>Monthly Rent: ₹{{ property.monthly_rent }}</p>
+    <p>Booking Token: ₹{{ token_amount }}</p>
+    <p>Minimum rental period: 1 month</p>
+    <p>No security deposit required.</p>
+    <h2>Cancellation and Refund Policy</h2>
+    <ul>
+        <li>Immediate cancellation: 100% booking token refund.</li>
+        <li>Cancellation after 2 days: 10% deduction from the booking token.</li>
+        <li>Cancellation 1–2 days before move-in: 100% booking token forfeiture.</li>
+    </ul>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Continue</button>
+    </form>
+</section>
+{% endblock %}

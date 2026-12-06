@@ -1,0 +1,31 @@
+
+{% extends "base.html" %}
+
+{% block title %}Payment History{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Payment History</h1>
+
+    {% for payment in payments %}
+        <article class="booking-card">
+            <p>Payment #{{ payment.id }}</p>
+            {% if payment.booking_id %}
+                <p>Property: {{ payment.booking.property.title }}</p>
+            {% elif payment.extension_id %}
+                <p>Extension: {{ payment.extension.booking.property.title }}</p>
+            {% elif payment.subscription_id %}
+                <p>Premium plan: {{ payment.subscription.plan.name }}</p>
+            {% endif %}
+            <p>Amount: ₹{{ payment.amount }}</p>
+            <p>Status: {{ payment.get_status_display }}</p>
+            <p>Date: {{ payment.created_at }}</p>
+            {% for refund in payment.refunds.all %}
+                <p>Refund ₹{{ refund.amount }} — {{ refund.get_status_display }}{% if refund.gateway_refund_id %} ({{ refund.gateway_refund_id }}){% endif %}</p>
+            {% endfor %}
+        </article>
+    {% empty %}
+        <p>No payments found.</p>
+    {% endfor %}
+</section>
+{% endblock %}

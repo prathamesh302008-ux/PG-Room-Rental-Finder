@@ -1,0 +1,28 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Bookings{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Bookings</h1>
+
+    {% for booking in bookings %}
+        <article class="booking-card">
+            <h2>{{ booking.property.title }}</h2>
+            <p>Move-in: {{ booking.move_in_date }}</p>
+            <p>Current stay ends: {{ booking.end_date }}</p>
+            <p>Monthly Rent: ₹{{ booking.monthly_rent }}</p>
+            <p>Duration: {{ booking.rental_months }} month(s)</p>
+            <p>Status: {{ booking.get_status_display }}</p>
+            <p>Payment: {{ booking.get_payment_status_display }}</p>
+
+            <a href="{% url 'bookings:detail' booking.id %}">
+                View Details
+            </a>
+        </article>
+    {% empty %}
+        <p>No bookings found.</p>
+    {% endfor %}
+</section>
+{% endblock %}

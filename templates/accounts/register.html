@@ -1,0 +1,155 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+
+<style>
+.register-wrapper {
+    min-height: 85vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 15px;
+    background: #f4f6fb;
+}
+
+.register-card {
+    width: 100%;
+    max-width: 540px;
+    background: white;
+    padding: 38px;
+    border-radius: 18px;
+    border: 2px solid #e5e7eb;
+    box-shadow: 0 12px 35px rgba(0,0,0,.10);
+}
+
+.register-title {
+    font-size: 30px;
+    font-weight: 900;
+    color: #111827;
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+.register-subtitle {
+    text-align: center;
+    color: #6b7280;
+    font-weight: 600;
+    margin-bottom: 30px;
+}
+
+.register-card label {
+    display: block;
+    font-weight: 800;
+    color: #1f2937;
+    margin-bottom: 8px;
+}
+
+.register-card input,
+.register-card select {
+    width: 100%;
+    padding: 13px 15px;
+    border: 2px solid #d1d5db;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 18px;
+    box-sizing: border-box;
+}
+
+.register-card input:focus,
+.register-card select:focus {
+    border-color: #2563eb;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+
+.register-btn {
+    width: 100%;
+    padding: 15px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 17px;
+    font-weight: 900;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+.register-btn:hover {
+    background: #1d4ed8;
+}
+
+.login-link {
+    text-align: center;
+    margin-top: 22px;
+    font-weight: 600;
+}
+
+.login-link a {
+    color: #2563eb;
+    font-weight: 900;
+    text-decoration: none;
+}
+
+.error-message {
+    color: #dc2626;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+@media(max-width: 500px) {
+    .register-card {
+        padding: 25px 20px;
+    }
+}
+</style>
+
+<div class="register-wrapper">
+    <div class="register-card">
+
+        <h1 class="register-title">{% if is_owner_registration %}Owner Registration{% else %}Customer Registration{% endif %}</h1>
+
+        <p class="register-subtitle">{% if is_owner_registration %}Submit your identity and ownership details for Admin verification.{% else %}Join PG Room Rental Finder{% endif %}</p>
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="error-message">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+
+                <label for="{{ field.id_for_label }}">
+                    {{ field.label }}
+                </label>
+
+                {{ field }}
+
+                {% for error in field.errors %}
+                    <div class="error-message">{{ error }}</div>
+                {% endfor %}
+
+            {% endfor %}
+
+            <button type="submit" class="register-btn">
+                {% if is_owner_registration %}SUBMIT OWNER APPLICATION{% else %}CREATE CUSTOMER ACCOUNT{% endif %}
+            </button>
+
+        </form>
+
+        <div class="login-link">
+            Already have an account?
+            <a href="{% url 'accounts:login' %}">Login Here</a>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Property Photo{% endblock %}
+
+{% block content %}
+<section class="form-container">
+    <h1>Replace or Edit Photo</h1>
+    <p>{{ property.title }}</p>
+    <img src="{{ image.image.url }}" alt="{{ image.caption|default:property.title }}">
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Save Photo</button>
+    </form>
+</section>
+{% endblock %}

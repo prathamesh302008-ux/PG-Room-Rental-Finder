@@ -1,0 +1,21 @@
+
+{% extends "base.html" %}
+
+{% block title %}Property Reviews{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Reviews - {{ property.title }}</h1>
+
+    {% for review in reviews %}
+        <article class="booking-card">
+            <h3>{{ review.tenant.username }}</h3>
+            <p>Rating: {{ review.rating }}/5</p>
+            <p>{{ review.comment }}</p>
+            <small>{{ review.created_at }}</small>
+        </article>
+    {% empty %}
+        <p>No approved reviews yet.</p>
+    {% endfor %}
+</section>
+{% endblock %}

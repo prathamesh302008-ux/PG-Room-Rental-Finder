@@ -1,0 +1,1484 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Find Your Perfect PG Room in Maharashtra | PG Finder{% endblock %}
+
+{% block meta_description %}Discover PG rooms, hostels, private rooms and shared flats across Maharashtra. Compare monthly rent, amenities and locations to find your ideal stay.{% endblock %}
+
+{% block extra_css %}
+<style>
+/* =========================================
+   PG FINDER - PREMIUM HOMEPAGE
+========================================= */
+
+.home-page {
+  --home-ink: #142d43;
+  --home-muted: #68798b;
+  --home-primary: #123b5d;
+  --home-accent: #13a89e;
+  --motion-duration: 650ms;
+  color: var(--home-ink);
+  overflow: hidden;
+}
+
+.home-page *,
+.home-page *::before,
+.home-page *::after {
+  box-sizing: border-box;
+}
+
+.home-page .home-hero {
+  position: relative;
+  padding: 76px 0 64px;
+  background:
+    radial-gradient(ellipse at 95% 5%, rgba(19,168,158,.16), transparent 34%),
+    radial-gradient(ellipse at 5% 90%, rgba(75,139,190,.13), transparent 36%),
+    linear-gradient(135deg, #f5f9fd 0%, #edf5f9 55%, #f6fbfb 100%);
+}
+
+.home-page .hero-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, .85fr);
+  gap: 38px;
+  align-items: center;
+  margin-bottom: 38px;
+}
+
+.home-page .hero-copy {
+  max-width: 680px;
+}
+
+.home-page .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  border: 1px solid #cce9e6;
+  border-radius: 999px;
+  background: rgba(255,255,255,.8);
+  color: #087f78;
+  font-size: .79rem;
+  font-weight: 800;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+.home-page .eyebrow-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--home-accent);
+  box-shadow: 0 0 0 4px rgba(19,168,158,.13);
+}
+
+.home-page .hero-copy h1 {
+  max-width: 690px;
+  margin: 22px 0 18px;
+  color: var(--home-ink);
+  font-size: clamp(2.25rem, 4.5vw, 4rem);
+  font-weight: 850;
+  letter-spacing: -.055em;
+  line-height: 1.09;
+}
+
+.home-page .hero-copy h1 span {
+  color: #11988f;
+}
+
+.home-page .hero-copy > p {
+  max-width: 590px;
+  margin: 0;
+  color: var(--home-muted);
+  font-size: 1.06rem;
+  line-height: 1.85;
+}
+
+.home-page .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.home-page .hero-actions .btn {
+  min-height: 47px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.home-page .hero-proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 17px;
+  margin-top: 24px;
+  color: #536b7d;
+  font-size: .88rem;
+}
+
+.home-page .hero-proof span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-page .hero-visual {
+  position: relative;
+  min-height: 315px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-page .visual-halo {
+  position: absolute;
+  width: min(100%, 340px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #d8f2ef, #dceaf7);
+}
+
+.home-page .visual-building {
+  position: relative;
+  z-index: 1;
+  width: 72%;
+  max-width: 285px;
+  padding: 26px 22px 21px;
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 24px;
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 24px 70px rgba(28,67,92,.14);
+}
+
+.home-page .building-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.home-page .building-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: #e4f7f4;
+  font-size: 25px;
+}
+
+.home-page .building-top strong,
+.home-page .building-top small {
+  display: block;
+}
+
+.home-page .building-top strong {
+  font-size: 1rem;
+}
+
+.home-page .building-top small {
+  margin-top: 3px;
+  color: var(--home-muted);
+  font-size: .78rem;
+}
+
+.home-page .building-windows {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  padding: 14px;
+  border-radius: 15px;
+  background: #eef5f8;
+}
+
+.home-page .building-windows span {
+  min-height: 45px;
+  border: 1px solid #d6e5ed;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #d7e9f2, #f8fcff);
+}
+
+.home-page .building-base {
+  width: 58%;
+  height: 12px;
+  margin: 13px auto 0;
+  border-radius: 10px;
+  background: #b9d0df;
+}
+
+.home-page .floating-note {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px;
+  border: 1px solid rgba(225,235,241,.9);
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 12px 35px rgba(28,67,92,.12);
+}
+
+.home-page .floating-note strong,
+.home-page .floating-note small {
+  display: block;
+}
+
+.home-page .floating-note strong {
+  font-size: .87rem;
+}
+
+.home-page .floating-note small {
+  margin-top: 3px;
+  color: var(--home-muted);
+  font-size: .73rem;
+}
+
+.home-page .floating-note .note-icon {
+  font-size: 23px;
+}
+
+.home-page .note-one {
+  top: 30px;
+  right: 0;
+}
+
+.home-page .note-two {
+  bottom: 25px;
+  left: 0;
+}
+
+.home-page .search-panel {
+  position: relative;
+  z-index: 3;
+  padding: 26px;
+  border: 1px solid #e3ebf1;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 20px 55px rgba(31,66,91,.10);
+}
+
+.home-page .search-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.home-page .search-heading h2 {
+  margin: 0;
+  color: var(--home-ink);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.home-page .search-heading p {
+  margin: 5px 0 0;
+  color: var(--home-muted);
+  font-size: .87rem;
+}
+
+.home-page .search-chip {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #e6f7f4;
+  color: #087f78;
+  font-size: .78rem;
+  font-weight: 750;
+}
+
+.home-page .search-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px;
+  align-items: end;
+}
+
+.home-page .search-grid .form-group {
+  min-width: 0;
+  margin: 0;
+}
+
+.home-page .search-grid label {
+  display: block;
+  margin-bottom: 8px;
+  color: #30485b;
+  font-size: .84rem;
+  font-weight: 750;
+}
+
+.home-page .search-grid .form-control {
+  width: 100%;
+  min-height: 47px;
+  padding: 11px 12px;
+  border: 1px solid #dce5ec;
+  border-radius: 10px;
+  background-color: #fbfdff;
+  color: #233b4e;
+  font: inherit;
+  font-size: .9rem;
+}
+
+.home-page .search-grid .form-control:focus {
+  border-color: #13a89e;
+  outline: 3px solid rgba(19,168,158,.12);
+}
+
+.home-page .search-submit {
+  width: 100%;
+  min-height: 47px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--home-primary);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+}
+
+.home-page .section {
+  padding: 68px 0;
+}
+
+.home-page .section-soft {
+  background: #f5f8fb;
+}
+
+.home-page .section-white {
+  background: #fff;
+}
+
+.home-page .section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.home-page .section-heading h2 {
+  margin: 0;
+  color: var(--home-ink);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 850;
+  letter-spacing: -.035em;
+}
+
+.home-page .section-heading p {
+  margin: 9px 0 0;
+  color: var(--home-muted);
+  line-height: 1.7;
+}
+
+.home-page .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #087f78;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.home-page .text-link:hover {
+  text-decoration: underline;
+}
+
+.home-page .city-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.home-page .city-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid #e4ebf0;
+  border-radius: 15px;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-page .city-icon {
+  width: 49px;
+  height: 49px;
+  flex: 0 0 49px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #e9f6f6;
+  font-size: 24px;
+}
+
+.home-page .city-info {
+  min-width: 0;
+}
+
+.home-page .city-info h3 {
+  margin: 0 0 5px;
+  color: var(--home-ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.home-page .city-info span {
+  color: var(--home-muted);
+  font-size: .81rem;
+}
+
+.home-page .city-arrow {
+  margin-left: auto;
+  color: #8093a1;
+  font-size: 1.2rem;
+}
+
+.home-page .room-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 22px;
+}
+
+.home-page .room-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e4ebf0;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(25,57,77,.035);
+}
+
+.home-page .room-img-wrapper {
+  position: relative;
+  height: 215px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #e5eff5, #d7e9e8);
+}
+
+.home-page .room-img-wrapper > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.home-page .room-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 9px;
+  color: #5b8195;
+  font-size: 3rem;
+}
+
+.home-page .room-placeholder small {
+  color: #627b8d;
+  font-size: .78rem;
+  font-weight: 700;
+}
+
+.home-page .room-badges {
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.home-page .room-badges .badge {
+  padding: 6px 9px;
+  border: 1px solid rgba(255,255,255,.6);
+  border-radius: 7px;
+  background: rgba(255,255,255,.95);
+  color: #23465e;
+  font-size: .73rem;
+  font-weight: 800;
+}
+
+.home-page .room-badges .badge-gender {
+  background: #e2f7f2;
+  color: #087f78;
+}
+
+.home-page .room-fav-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.75);
+  border-radius: 50%;
+  background: rgba(255,255,255,.95);
+  cursor: pointer;
+  font-size: 20px;
+}
+
+.home-page .room-content {
+  display: flex;
+  flex-direction: column;
+  padding: 19px;
+}
+
+.home-page .room-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--home-ink);
+  font-size: 1.1rem;
+  font-weight: 850;
+  line-height: 1.4;
+}
+
+.home-page .room-location {
+  margin-top: 8px;
+  color: var(--home-muted);
+  font-size: .84rem;
+  line-height: 1.6;
+}
+
+.home-page .room-price-box {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 17px 0 13px;
+}
+
+.home-page .room-price {
+  color: #087f78;
+  font-size: 1.65rem;
+  font-weight: 900;
+  letter-spacing: -.035em;
+}
+
+.home-page .room-price-unit {
+  color: var(--home-muted);
+  font-size: .82rem;
+}
+
+.home-page .room-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 13px;
+  padding: 13px 0;
+  border-top: 1px solid #edf1f4;
+  border-bottom: 1px solid #edf1f4;
+  color: #526b7e;
+  font-size: .79rem;
+}
+
+.home-page .room-amenities-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-height: 35px;
+  margin: 13px 0 17px;
+}
+
+.home-page .room-amenities-tags .tag {
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #f0f5f8;
+  color: #476276;
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.home-page .room-card-footer {
+  margin-top: auto;
+}
+
+.home-page .room-card-footer .btn {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 43px;
+  border-radius: 9px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.home-page .empty-state {
+  grid-column: 1 / -1;
+  padding: 35px 20px;
+  border: 1px dashed #cfdae3;
+  border-radius: 15px;
+  background: #fff;
+  text-align: center;
+}
+
+.home-page .empty-state .empty-icon {
+  font-size: 2.3rem;
+}
+
+.home-page .empty-state h3 {
+  margin: 12px 0 7px;
+}
+
+.home-page .empty-state p {
+  margin: 0 0 17px;
+  color: var(--home-muted);
+}
+
+.home-page .section-cta {
+  margin-top: 32px;
+  text-align: center;
+}
+
+.home-page .section-cta .btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 48px;
+  padding: 12px 23px;
+  border-radius: 10px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.home-page .features-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.home-page .feature-card {
+  padding: 23px 19px;
+  border: 1px solid #e5ecf1;
+  border-radius: 15px;
+  background: #fff;
+}
+
+.home-page .feature-icon {
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 17px;
+  border-radius: 14px;
+  background: #e5f5f3;
+  font-size: 24px;
+}
+
+.home-page .feature-card h3 {
+  margin: 0 0 9px;
+  color: var(--home-ink);
+  font-size: 1rem;
+  font-weight: 850;
+  line-height: 1.4;
+}
+
+.home-page .feature-card p {
+  margin: 0;
+  color: var(--home-muted);
+  font-size: .87rem;
+  line-height: 1.8;
+}
+
+.home-page .owner-cta {
+  padding: 0 0 68px;
+  background: #f5f8fb;
+}
+
+.home-page .owner-cta-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  padding: 32px;
+  border-radius: 19px;
+  background: linear-gradient(120deg, #123b5d, #155c70);
+  color: #fff;
+}
+
+.home-page .owner-cta-inner h2 {
+  margin: 0 0 9px;
+  font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+  font-weight: 850;
+}
+
+.home-page .owner-cta-inner p {
+  max-width: 620px;
+  margin: 0;
+  color: #d8e8ef;
+  line-height: 1.7;
+}
+
+.home-page .owner-cta-inner .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 46px;
+  padding: 12px 19px;
+  border-radius: 10px;
+  background: #fff;
+  color: #123b5d;
+  font-weight: 850;
+  text-decoration: none;
+}
+
+/* =========================================
+   ANIMATIONS
+========================================= */
+
+/* Hero elements animate on initial page load. */
+.home-page .eyebrow,
+.home-page .hero-copy h1,
+.home-page .hero-copy > p,
+.home-page .hero-actions,
+.home-page .hero-proof,
+.home-page .hero-visual,
+.home-page .search-panel {
+  animation: pgFadeUp 750ms cubic-bezier(.2,.7,.2,1) both;
+}
+
+.home-page .eyebrow { animation-delay: 50ms; }
+.home-page .hero-copy h1 { animation-delay: 120ms; }
+.home-page .hero-copy > p { animation-delay: 210ms; }
+.home-page .hero-actions { animation-delay: 300ms; }
+.home-page .hero-proof { animation-delay: 390ms; }
+.home-page .hero-visual { animation-delay: 180ms; }
+.home-page .search-panel { animation-delay: 350ms; }
+
+@keyframes pgFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Floating illustration. */
+.home-page .visual-halo {
+  animation: pgHaloPulse 5s ease-in-out infinite alternate;
+}
+
+.home-page .visual-building {
+  transform: rotate(2deg);
+  animation: pgBuildingFloat 4s ease-in-out infinite;
+}
+
+.home-page .floating-note.note-one {
+  animation: pgNoteFloat 3.8s ease-in-out infinite;
+}
+
+.home-page .floating-note.note-two {
+  animation: pgNoteFloat 4.2s ease-in-out infinite reverse;
+}
+
+@keyframes pgBuildingFloat {
+  0%, 100% { transform: translateY(0) rotate(2deg); }
+  50% { transform: translateY(-9px) rotate(0deg); }
+}
+
+@keyframes pgNoteFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes pgHaloPulse {
+  from { transform: scale(1); opacity: .8; }
+  to { transform: scale(1.06); opacity: 1; }
+}
+
+/* Scroll reveal activates only after JavaScript is ready. */
+.home-page.motion-ready .js-reveal {
+  opacity: 0;
+  transform: translateY(25px);
+  transition:
+    opacity 650ms ease,
+    transform 650ms cubic-bezier(.2,.7,.2,1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.home-page.motion-ready .js-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Card and image hover animations. */
+.home-page .city-card,
+.home-page .room-card,
+.home-page .feature-card {
+  transition:
+    transform 260ms ease,
+    box-shadow 260ms ease,
+    border-color 260ms ease;
+}
+
+.home-page .city-card:hover {
+  transform: translateY(-6px);
+  border-color: #b8e2dd;
+  box-shadow: 0 12px 28px rgba(24,62,85,.10);
+}
+
+.home-page .room-card:hover {
+  transform: translateY(-7px);
+  box-shadow: 0 20px 42px rgba(25,57,77,.13);
+}
+
+.home-page .room-img-wrapper > img {
+  transition: transform 550ms cubic-bezier(.2,.7,.2,1);
+}
+
+.home-page .room-card:hover .room-img-wrapper > img {
+  transform: scale(1.07);
+}
+
+.home-page .feature-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 27px rgba(25,57,77,.09);
+}
+
+/* Form and button interactions. */
+.home-page .search-grid .form-control {
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    background-color 220ms ease;
+}
+
+.home-page .search-grid .form-control:focus {
+  background-color: #fff;
+  box-shadow: 0 0 0 4px rgba(19,168,158,.12);
+}
+
+.home-page .search-submit {
+  transition: background 220ms ease, transform 220ms ease, box-shadow 220ms ease;
+}
+
+.home-page .search-submit:hover {
+  background: #0b2942;
+  transform: translateY(-3px);
+  box-shadow: 0 9px 20px rgba(18,59,93,.2);
+}
+
+.home-page .hero-actions .btn,
+.home-page .room-card-footer .btn,
+.home-page .section-cta .btn,
+.home-page .owner-cta-inner .btn,
+.home-page .room-fav-btn {
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+
+.home-page .hero-actions .btn:hover,
+.home-page .room-card-footer .btn:hover,
+.home-page .section-cta .btn:hover,
+.home-page .owner-cta-inner .btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 18px rgba(18,59,93,.12);
+}
+
+.home-page .room-fav-btn:hover { transform: scale(1.08); }
+.home-page .room-fav-btn:active { transform: scale(.88); }
+
+/* Responsive layouts. */
+@media (max-width: 1000px) {
+  .home-page .hero-layout {
+    grid-template-columns: minmax(0,1fr) minmax(220px,.7fr);
+    gap: 20px;
+  }
+
+  .home-page .hero-visual { min-height: 275px; }
+
+  .home-page .search-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  .home-page .room-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  .home-page .features-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .home-page .home-hero { padding: 43px 0 38px; }
+
+  .home-page .hero-layout {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 23px;
+  }
+
+  .home-page .hero-copy h1 {
+    margin-top: 17px;
+    font-size: clamp(2.1rem,9vw,3rem);
+  }
+
+  .home-page .hero-copy > p {
+    font-size: .96rem;
+    line-height: 1.75;
+  }
+
+  .home-page .hero-visual {
+    min-height: 245px;
+    margin: 0 8px;
+  }
+
+  .home-page .visual-halo { width: 240px; }
+
+  .home-page .visual-building {
+    width: 65%;
+    max-width: 240px;
+    padding: 18px;
+  }
+
+  .home-page .building-windows span { min-height: 32px; }
+
+  .home-page .note-one { top: 13px; right: -3px; }
+  .home-page .note-two { bottom: 12px; left: -3px; }
+
+  .home-page .floating-note { padding: 10px 12px; }
+
+  .home-page .search-panel {
+    padding: 19px 15px;
+    border-radius: 15px;
+  }
+
+  .home-page .search-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .home-page .section { padding: 47px 0; }
+
+  .home-page .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+
+  .home-page .city-grid {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+
+  .home-page .city-card { padding: 15px; }
+
+  .home-page .room-grid {
+    grid-template-columns: 1fr;
+    gap: 17px;
+  }
+
+  .home-page .room-img-wrapper { height: 225px; }
+
+  .home-page .features-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .home-page .feature-card { padding: 20px; }
+
+  .home-page .owner-cta { padding-bottom: 45px; }
+
+  .home-page .owner-cta-inner {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 24px 20px;
+  }
+
+  .home-page .hero-actions .btn { flex: 1 1 100%; }
+}
+
+/* Accessibility: honour the visitor's reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  .home-page *,
+  .home-page *::before,
+  .home-page *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .home-page.motion-ready .js-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="home-page">
+
+  <!-- HERO -->
+  <section class="home-hero">
+    <div class="container">
+      <div class="hero-layout">
+
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            Your Maharashtra Stay Starts Here
+          </div>
+
+          <h1>Find a place to call <span>home.</span></h1>
+
+          <p>
+            Discover PGs, hostels, private rooms and shared accommodation
+            across Maharashtra. Compare prices, explore localities and find
+            a room that fits your lifestyle and budget.
+          </p>
+
+          <div class="hero-actions">
+            <a href="{% url 'property_list' %}" class="btn btn-primary">
+              Explore Rooms &rarr;
+            </a>
+            <a href="{% url 'add_property' %}" class="btn btn-outline">
+              + List Your PG
+            </a>
+          </div>
+
+          <div class="hero-proof">
+            <span>✓ Maharashtra-focused</span>
+            <span>✓ Budget-friendly search</span>
+            <span>✓ Multiple room types</span>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-label="Illustration of a rental building" role="img">
+          <div class="visual-halo"></div>
+
+          <div class="floating-note note-one">
+            <span class="note-icon">📍</span>
+            <span>
+              <strong>Find your locality</strong>
+              <small>Search city and area</small>
+            </span>
+          </div>
+
+          <div class="visual-building">
+            <div class="building-top">
+              <div class="building-icon">🏢</div>
+              <div>
+                <strong>Your next stay</strong>
+                <small>Find a room that fits</small>
+              </div>
+            </div>
+
+            <div class="building-windows">
+              <span></span><span></span><span></span>
+              <span></span><span></span><span></span>
+            </div>
+
+            <div class="building-base"></div>
+          </div>
+
+          <div class="floating-note note-two">
+            <span class="note-icon">🔑</span>
+            <span>
+              <strong>Your next chapter</strong>
+              <small>Starts with the right room</small>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROOM SEARCH -->
+      <div class="search-panel">
+        <div class="search-heading">
+          <div>
+            <h2>Find your ideal room</h2>
+            <p>Choose your preferences to narrow down your search.</p>
+          </div>
+          <span class="search-chip">⌕ Smart Room Search</span>
+        </div>
+
+        <form action="{% url 'property_list' %}" method="get">
+          <div class="search-grid">
+
+            <div class="form-group">
+              <label for="city">City</label>
+              <select name="city" id="city" class="form-control">
+                <option value="">All Maharashtra Cities</option>
+                {% for c in all_cities %}
+                  <option value="{{ c.name }}">{{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="area">Area / Locality</label>
+              <input type="text" name="area" id="area"
+                     class="form-control"
+                     placeholder="e.g. Kothrud, Bandra"
+                     maxlength="100">
+            </div>
+
+            <div class="form-group">
+              <label for="max_rent">Maximum Monthly Rent</label>
+              <select name="max_rent" id="max_rent" class="form-control">
+                <option value="">Any Rent</option>
+                <option value="5000">Up to ₹5,000</option>
+                <option value="8000">Up to ₹8,000</option>
+                <option value="12000">Up to ₹12,000</option>
+                <option value="20000">Up to ₹20,000</option>
+                <option value="30000">Up to ₹30,000</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="room_type">Room Type</label>
+              <select name="room_type" id="room_type" class="form-control">
+                <option value="">All Room Types</option>
+                <option value="single">Single Room</option>
+                <option value="double">Double Sharing</option>
+                <option value="triple">Triple Sharing</option>
+                <option value="four">Four Sharing</option>
+                <option value="private">Private Room</option>
+                <option value="shared">Shared Room</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="gender">Gender Preference</label>
+              <select name="gender" id="gender" class="form-control">
+                <option value="">Any Preference</option>
+                <option value="male">Male Only</option>
+                <option value="female">Female Only</option>
+              </select>
+            </div>
+
+            <div>
+              <button type="submit" class="search-submit">
+                🔍 Search Rooms
+              </button>
+            </div>
+
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- POPULAR CITIES -->
+  <section class="section section-soft">
+    <div class="container">
+      <div class="section-heading">
+        <div>
+          <h2>Explore popular cities</h2>
+          <p>Find accommodation in Maharashtra's major destinations.</p>
+        </div>
+        <a href="{% url 'property_list' %}" class="text-link">
+          All rooms &rarr;
+        </a>
+      </div>
+
+      <div class="city-grid">
+        {% for city in popular_cities %}
+          <a href="{% url 'property_list' %}?city={{ city.name|urlencode }}"
+             class="city-card">
+            <div class="city-icon" aria-hidden="true">
+              {% if city.name == "Mumbai" %}🌆
+              {% elif city.name == "Pune" %}🎓
+              {% elif city.name == "Thane" %}🏙️
+              {% elif city.name == "Navi Mumbai" %}🌉
+              {% elif city.name == "Nashik" %}🌿
+              {% elif city.name == "Nagpur" %}🌳
+              {% elif city.name == "Chhatrapati Sambhajinagar" %}🏛️
+              {% elif city.name == "Kolhapur" %}🏞️
+              {% else %}📍{% endif %}
+            </div>
+
+            <div class="city-info">
+              <h3>{{ city.name }}</h3>
+              <span>
+                {{ city.property_count }}
+                Listing{% if city.property_count != 1 %}s{% endif %}
+              </span>
+            </div>
+
+            <span class="city-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        {% empty %}
+          <div class="empty-state">
+            <div class="empty-icon">📍</div>
+            <h3>Cities coming into view</h3>
+            <p>Browse all available locations to explore current listings.</p>
+            <a href="{% url 'property_list' %}" class="btn btn-primary">
+              Browse All Rooms
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURED ROOMS -->
+  <section class="section section-white">
+    <div class="container">
+      <div class="section-heading">
+        <div>
+          <h2>Featured places to stay</h2>
+          <p>Explore available accommodation and compare monthly prices.</p>
+        </div>
+        <a href="{% url 'property_list' %}" class="text-link">
+          View all listings &rarr;
+        </a>
+      </div>
+
+      <div class="room-grid">
+        {% for prop in featured_properties %}
+          <article class="room-card">
+            <div class="room-img-wrapper">
+              {% if prop.primary_image %}
+                <img
+                  src="{{ prop.primary_image.image.url }}"
+                  alt="{{ prop.name }} in {{ prop.area }}, {{ prop.city.name }}"
+                  loading="lazy">
+              {% else %}
+                <div class="room-placeholder" aria-label="No property image available">
+                  🏢
+                  <small>Room preview unavailable</small>
+                </div>
+              {% endif %}
+
+              <div class="room-badges">
+                <span class="badge badge-{{ prop.property_type }}">
+                  {{ prop.get_property_type_display }}
+                </span>
+                <span class="badge badge-gender">
+                  {{ prop.get_gender_display }}
+                </span>
+              </div>
+
+              {% if user.is_authenticated %}
+                <button type="button"
+                        class="room-fav-btn js-favorite-btn"
+                        data-property-id="{{ prop.id }}"
+                        aria-label="Save {{ prop.name }}"
+                        title="Save this property">🤍</button>
+              {% endif %}
+            </div>
+
+            <div class="room-content">
+              <h3 class="room-title">{{ prop.name }}</h3>
+
+              <div class="room-location">
+                📍 {{ prop.area }}, {{ prop.city.name }}
+              </div>
+
+              <div class="room-price-box">
+                <span class="room-price">
+                  ₹{{ prop.monthly_rent|floatformat:0 }}
+                </span>
+                <span class="room-price-unit">/ month</span>
+              </div>
+
+              <div class="room-meta">
+                <span>🛌 {{ prop.get_room_type_display }}</span>
+                <span>
+                  🚪 {{ prop.available_rooms }}
+                  room{% if prop.available_rooms != 1 %}s{% endif %} available
+                </span>
+              </div>
+
+              <div class="room-amenities-tags">
+                {% if prop.wifi %}<span class="tag">📶 Wi-Fi</span>{% endif %}
+                {% if prop.ac %}<span class="tag">❄️ AC</span>{% endif %}
+                {% if prop.food_available %}<span class="tag">🍱 Food</span>{% endif %}
+                {% if prop.attached_bathroom %}<span class="tag">🚿 Attached Bath</span>{% endif %}
+              </div>
+
+              <div class="room-card-footer">
+                <a href="{% url 'property_detail' prop.id %}"
+                   class="btn btn-outline btn-block"
+                   aria-label="View details for {{ prop.name }}">
+                  View Room Details &rarr;
+                </a>
+              </div>
+            </div>
+          </article>
+        {% empty %}
+          <div class="empty-state">
+            <div class="empty-icon">🏠</div>
+            <h3>No featured listings just yet</h3>
+            <p>Explore all available properties or check back when new rooms are listed.</p>
+            <a href="{% url 'property_list' %}" class="btn btn-primary">
+              Explore All Rooms
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="section-cta">
+        <a href="{% url 'property_list' %}" class="btn btn-primary">
+          Explore All Rooms in Maharashtra &rarr;
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY CHOOSE US -->
+  <section class="section section-soft">
+    <div class="container">
+      <div class="section-heading">
+        <div>
+          <h2>A simpler way to find your stay</h2>
+          <p>Useful tools for people searching for accommodation across Maharashtra.</p>
+        </div>
+      </div>
+
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon" aria-hidden="true">🔎</div>
+          <h3>Search Your Way</h3>
+          <p>Filter available rooms by city, locality, budget, room type and gender preference.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon" aria-hidden="true">💰</div>
+          <h3>Compare Your Budget</h3>
+          <p>Explore different accommodation options and find a monthly rent that suits your needs.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon" aria-hidden="true">📍</div>
+          <h3>Maharashtra Focus</h3>
+          <p>Discover rental accommodation listed across Maharashtra rather than unrelated locations.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon" aria-hidden="true">🏡</div>
+          <h3>Owner Listings</h3>
+          <p>Property owners can publish listings so prospective customers can discover their accommodation.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROPERTY OWNER CTA -->
+  <section class="owner-cta">
+    <div class="container">
+      <div class="owner-cta-inner">
+        <div>
+          <h2>Have a room or PG to rent?</h2>
+          <p>
+            Add your property to PG Finder and help students and working
+            professionals discover accommodation that matches their needs.
+          </p>
+        </div>
+
+        <a href="{% url 'add_property' %}" class="btn">
+          List Your Property &rarr;
+        </a>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- HOMEPAGE ANIMATION CONTROLLER -->
+<script>
+(function () {
+  "use strict";
+
+  function initHomeAnimations() {
+    const homePage = document.querySelector(".home-page");
+
+    if (!homePage || homePage.dataset.motionInitialized === "true") {
+      return;
+    }
+
+    homePage.dataset.motionInitialized = "true";
+
+    const revealElements = homePage.querySelectorAll(
+      ".section-heading, .city-card, .room-card, " +
+      ".feature-card, .owner-cta-inner, .section-cta"
+    );
+
+    /*
+     * If reduced motion is requested, leave all content visible.
+     */
+    if (
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    /*
+     * Fallback: without IntersectionObserver, do not hide any content.
+     */
+    if (!("IntersectionObserver" in window)) {
+      return;
+    }
+
+    revealElements.forEach(function (element, index) {
+      element.classList.add("js-reveal");
+
+      if (
+        element.classList.contains("city-card") ||
+        element.classList.contains("room-card") ||
+        element.classList.contains("feature-card")
+      ) {
+        element.style.setProperty(
+          "--reveal-delay",
+          (index % 4) * 80 + "ms"
+        );
+      }
+    });
+
+    /*
+     * Enable the reveal CSS only after preparing the elements.
+     */
+    homePage.classList.add("motion-ready");
+
+    const observer = new IntersectionObserver(
+      function (entries, currentObserver) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            currentObserver.unobserve(entry.target);
+          }
+        });
+      },
+      {
+        threshold: 0.05,
+        rootMargin: "0px 0px 0px 0px"
+      }
+    );
+
+    revealElements.forEach(function (element) {
+      observer.observe(element);
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener(
+      "DOMContentLoaded",
+      initHomeAnimations,
+      { once: true }
+    );
+  } else {
+    initHomeAnimations();
+  }
+})();
+</script>
+{% endblock %}

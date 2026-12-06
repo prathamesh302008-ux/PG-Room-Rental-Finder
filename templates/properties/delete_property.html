@@ -1,0 +1,17 @@
+
+{% extends "base.html" %}
+
+{% block title %}Delete Property{% endblock %}
+
+{% block content %}
+<section class="form-container">
+    <h1>Delete Property</h1>
+    <p>Are you sure you want to delete {{ property.title }}?</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit">Confirm Delete</button>
+        <a href="{% url 'owners:dashboard' %}">Cancel</a>
+    </form>
+</section>
+{% endblock %}

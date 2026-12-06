@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications | PG Finder Maharashtra{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem;">
+  <h1>Notifications</h1>
+  {% for notification in notifications %}
+    <article class="details-card" style="margin: 1rem 0;">
+      <h2>{{ notification.title }}</h2>
+      <p>{{ notification.message }}</p>
+      <small>{{ notification.created_at|date:"M d, Y, P" }}</small>
+    </article>
+  {% empty %}
+    <div class="empty-state"><h2>You're all caught up</h2><p>Important listing and visit updates will appear here.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}
