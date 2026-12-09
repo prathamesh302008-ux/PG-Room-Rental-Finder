@@ -4,6 +4,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.core.validators import MaxValueValidator, MinValueValidator
 
+from .storage import PropertyImageStorage
+
 
 class Property(models.Model):
 
@@ -62,6 +64,7 @@ class Property(models.Model):
 
     address = models.TextField()
     city = models.CharField(max_length=100)
+    district = models.CharField(max_length=100, blank=True, default="")
     state = models.CharField(max_length=100, default="Maharashtra")
     pincode = models.CharField(max_length=10)
 
@@ -138,6 +141,24 @@ class Property(models.Model):
             )
 
 
+    @property
+    def primary_image(self):
+        prefetched_images = getattr(
+            self,
+            "_prefetched_objects_cache",
+            {},
+        ).get("images")
+        if prefetched_images is not None:
+            return next(
+                (image for image in prefetched_images if image.is_primary),
+                prefetched_images[0] if prefetched_images else None,
+            )
+        return (
+            self.images.filter(is_primary=True).first()
+            or self.images.first()
+        )
+
+
 class PropertyImage(models.Model):
     property = models.ForeignKey(
         Property,
@@ -145,8 +166,13 @@ class PropertyImage(models.Model):
         related_name="images"
     )
 
-    image = models.ImageField(upload_to="property_images/")
+    image = models.ImageField(
+        upload_to="property_images/",
+        storage=PropertyImageStorage(),
+    )
     caption = models.CharField(max_length=200, blank=True)
+    source_media_path = models.CharField(max_length=255, blank=True)
+    source_media_sha256 = models.CharField(max_length=64, blank=True)
     is_primary = models.BooleanField(default=False)
     position = models.PositiveSmallIntegerField(default=0)
     uploaded_at = models.DateTimeField(auto_now_add=True)
@@ -159,11 +185,66 @@ class PropertyImage(models.Model):
                 fields=["property"],
                 condition=models.Q(is_primary=True),
                 name="one_primary_image_per_property",
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["source_media_path"],
+                condition=~models.Q(source_media_path=""),
+                name="unique_property_image_source_media",
+            ),
+            models.UniqueConstraint(
+                fields=["source_media_sha256"],
+                condition=~models.Q(source_media_sha256=""),
+                name="unique_property_image_source_sha256",
+            ),
         ]
 
     def __str__(self):
         return f"Image - {self.property.title}"
+
+
+class PropertyOwnerTransfer(models.Model):
+    property = models.ForeignKey(
+        Property,
+        on_delete=models.CASCADE,
+        related_name="owner_transfers",
+    )
+    previous_owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="property_transfers_from",
+    )
+    new_owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="property_transfers_to",
+    )
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="property_transfers_made",
+    )
+    previous_owner_username = models.CharField(max_length=150)
+    previous_owner_email = models.EmailField()
+    new_owner_username = models.CharField(max_length=150)
+    new_owner_email = models.EmailField()
+    reason = models.TextField()
+    transferred_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-transferred_at"]
+        db_table = "rental_properties_propertyownertransfer"
+
+    def __str__(self):
+        return (
+            f"{self.property.title}: {self.previous_owner_username} "
+            f"to {self.new_owner_username}"
+        )
 
 
 class Favorite(models.Model):

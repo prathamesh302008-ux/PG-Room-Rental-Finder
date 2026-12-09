@@ -34,37 +34,41 @@
     <h2>Featured PGs</h2>
     <div class="property-grid">
         {% for property in featured_properties %}
-            <article class="property-card">
-                {% with property.images.all|first as photo %}
-                    {% if photo %}<img src="{{ photo.image.url }}" alt="{{ property.title }}">{% endif %}
-                {% endwith %}
-                <h3>{{ property.title }}</h3>
-                <p>{{ property.city }}, {{ property.state }}</p>
-                <p>₹{{ property.monthly_rent }} / month</p>
-                <a href="{% url 'properties:detail' property.slug %}">View property</a>
-            </article>
+            {% include "properties/_listing_card.html" with property=property %}
         {% endfor %}
     </div>
 </section>
 {% endif %}
 
 <section class="categories">
+    <h2>Popular PGs</h2>
+    <p>Listings with confirmed or completed bookings.</p>
+    {% if popular_properties %}
+        <div class="property-grid">
+            {% for property in popular_properties %}
+                {% include "properties/_listing_card.html" with property=property %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>No popular listings yet.</p>
+    {% endif %}
+</section>
+
+<section class="categories">
     <h2>Recently Added</h2>
     <div class="property-grid">
         {% for property in recent_properties %}
-            <article class="property-card">
-                {% with property.images.all|first as photo %}
-                    {% if photo %}<img src="{{ photo.image.url }}" alt="{{ property.title }}">{% endif %}
-                {% endwith %}
-                <h3>{{ property.title }}</h3>
-                <p>{{ property.city }}, {{ property.state }}</p>
-                <p>₹{{ property.monthly_rent }} / month</p>
-                <a href="{% url 'properties:detail' property.slug %}">View property</a>
-            </article>
+        {% include "properties/_listing_card.html" with property=property %}
         {% empty %}
             <p>No approved and available properties yet. Please check back soon.</p>
         {% endfor %}
     </div>
+</section>
+
+<section class="categories view-all-rooms">
+    <h2>View All Rooms</h2>
+    <p>Explore approved room and PG listings by location, rent and facilities.</p>
+    <a class="btn" href="{% url 'properties:list' %}">Browse all rooms</a>
 </section>
 
 {% if popular_locations %}
@@ -83,7 +87,7 @@
     <div class="category-grid">
         <div><h3>Search</h3><p>Filter approved listings by location, room type and monthly rent.</p></div>
         <div><h3>Book</h3><p>Reserve a bed with the configured booking token. Minimum stay is one month.</p></div>
-        <div><h3>Move in</h3><p>Pay the remaining rent directly at the property. No security deposit is collected through the platform.</p></div>
+        <div><h3>Pay rent monthly</h3><p>Review your monthly rent invoices and explicitly choose secure online payment or Owner-confirmed offline payment. No automatic charges are made.</p></div>
     </div>
 </section>
 {% endblock %}

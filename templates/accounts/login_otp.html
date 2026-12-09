@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Verify Login{% endblock %}
+
+{% block content %}
+<section class="form-container verification-card">
+    <p class="eyebrow">ACCOUNT SECURITY</p>
+    <h1>Verify your login</h1>
+    <p>
+        Enter the 6-digit code sent to <strong>{{ verification_email }}</strong>.
+        It expires in five minutes and can only be used once.
+    </p>
+    <p id="otp-expiry" role="status" data-seconds="{{ otp_expires_in }}">
+        {% if otp_expires_in %}Code expires in <span>{{ otp_expires_in }}</span> seconds.{% else %}Request a new code to continue.{% endif %}
+    </p>
+    <form method="post" class="otp-form">
+        {% csrf_token %}
+        <label for="{{ email_otp_form.code.id_for_label }}">6-digit login code</label>
+        {{ email_otp_form.code }}
+        {{ email_otp_form.code.errors }}
+        <button type="submit">Verify and sign in</button>
+    </form>
+    <form method="post" action="{% url 'accounts:resend_login_otp' %}">
+        {% csrf_token %}
+        <button type="submit" id="resend-otp-button" data-seconds="{{ resend_cooldown }}">
+            Resend code{% if resend_cooldown %} in <span>{{ resend_cooldown }}</span> seconds{% endif %}
+        </button>
+    </form>
+</section>
+<script>
+(() => {
+    const expiry = document.getElementById("otp-expiry");
+    const resend = document.getElementById("resend-otp-button");
+    const countdown = (element, seconds, expiredText) => {
+        let remaining = Number(seconds) || 0;
+        const update = () => {
+            if (remaining <= 0) {
+                element.textContent = expiredText;
+                if (element === resend) resend.disabled = false;
+                return;
+            }
+            const span = element.querySelector("span");
+            if (span) span.textContent = remaining;
+            remaining -= 1;
+            window.setTimeout(update, 1000);
+        };
+        if (element === resend && remaining > 0) resend.disabled = true;
+        if (element === expiry && remaining <= 0) element.textContent = expiredText;
+        else update();
+    };
+    countdown(expiry, expiry.dataset.seconds, "The login code has expired.");
+    countdown(resend, resend.dataset.seconds, "Resend code");
+})();
+</script>
+{% endblock %}

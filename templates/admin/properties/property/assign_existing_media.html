@@ -1,0 +1,94 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | {{ site_title }}{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    .property-photo-preview-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+        gap: 14px;
+        margin: 16px 0;
+    }
+    .property-photo-preview {
+        min-width: 0;
+        margin: 0;
+        padding: 12px;
+        border: 1px solid var(--hairline-color);
+        border-radius: 8px;
+    }
+    .property-photo-preview img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+    }
+    .property-photo-preview figcaption {
+        margin-top: 8px;
+        overflow-wrap: anywhere;
+    }
+    @media (max-width: 520px) {
+        .submit-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Home</a>
+    &rsaquo; <a href="{% url 'admin:properties_property_changelist' %}">Properties</a>
+    &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+    <h1>{{ title }}</h1>
+    <p>
+        Choose existing photos from the media/properties folder and explicitly
+        associate them with the correct property. New storage copies are made;
+        source files are never moved or overwritten. Already assigned source
+        files are omitted.
+    </p>
+
+    {% if media_items %}
+        <div class="property-photo-preview-grid">
+            {% for item in media_items %}
+                <figure class="property-photo-preview">
+                    <a href="{{ item.preview_url }}" target="_blank" rel="noopener noreferrer">
+                        <img src="{{ item.preview_url }}" alt="Preview: {{ item.name }}" loading="lazy">
+                    </a>
+                    <figcaption>
+                        <strong>{{ item.name }}</strong><br>
+                        {{ item.width }} × {{ item.height }} · {{ item.size }} bytes
+                    </figcaption>
+                </figure>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>No unassigned, valid photos were found in media/properties.</p>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="form-row">{{ form.property.label_tag }} {{ form.property }} {{ form.property.errors }}</div>
+        <fieldset class="module aligned">
+            <legend>{{ form.media_files.label }}</legend>
+            {{ form.media_files }}
+            {{ form.media_files.errors }}
+        </fieldset>
+        <div class="form-row">{{ form.cover_image.label_tag }} {{ form.cover_image }} {{ form.cover_image.errors }}</div>
+        <div class="submit-row">
+            <input type="submit" value="Assign selected photos" class="default">
+            <a href="{% url 'admin:properties_property_changelist' %}">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -17,17 +17,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        if not settings.USE_CLOUDINARY_STORAGE:
-            raise CommandError(
-                "Enable USE_CLOUDINARY_STORAGE before changing image references."
-            )
-        if not all(
-            (
-                settings.CLOUDINARY_CLOUD_NAME,
-                settings.CLOUDINARY_API_KEY,
-                settings.CLOUDINARY_API_SECRET,
-            )
-        ):
+        if not settings.CLOUDINARY_CREDENTIALS_CONFIGURED:
             raise CommandError("Configure all Cloudinary credentials first.")
 
         from cloudinary_storage.storage import MediaCloudinaryStorage

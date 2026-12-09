@@ -137,6 +137,22 @@ def submit_refund(refund_id):
 
 
 def _sync_refund_status(refund):
+    payment = refund.original_payment
+    if payment.payment_type != "BOOKING_TOKEN":
+        payment_refunded = (
+            Refund.objects.filter(
+                original_payment=payment,
+                status="PROCESSED",
+            ).aggregate(total=Sum("amount"))["total"]
+            or Decimal("0.00")
+        )
+        if payment_refunded >= payment.amount:
+            Payment.objects.filter(pk=payment.pk).update(
+                status="REFUNDED",
+                updated_at=timezone.now(),
+            )
+        return
+
     booking = Booking.objects.select_for_update().get(pk=refund.booking_id)
     if refund.status == "FAILED":
         booking.refund_status = "FAILED"
@@ -212,7 +228,7 @@ def apply_captured_payment(payment_id, gateway_payment, signature=""):
                 pk=payment.booking_id
             )
             booking.payment_status = "TOKEN_PAID"
-            if booking.status == "TOKEN_PENDING":
+            if booking.status in {"TOKEN_PENDING", "PENDING"}:
                 booking.status = "CONFIRMED"
             elif booking.status == "CANCELLED":
                 booking.refund_amount = booking.cancellation_refund_amount(
@@ -233,6 +249,10 @@ def apply_captured_payment(payment_id, gateway_payment, signature=""):
                     "updated_at",
                 ]
             )
+            if booking.status == "CONFIRMED":
+                from apps.rent.services import ensure_booking_rent_invoices
+
+                ensure_booking_rent_invoices(booking)
             if booking.refund_amount > 0 and booking.status != "CONFIRMED":
                 refund, _ = create_refund_request(
                     booking,
@@ -247,6 +267,49 @@ def apply_captured_payment(payment_id, gateway_payment, signature=""):
 
         elif payment.payment_type == "PREMIUM_SUBSCRIPTION":
             activate_subscription(payment.subscription)
+        elif payment.payment_type == "MONTHLY_RENT":
+            invoice = payment.rent_invoice
+            if (
+                invoice is None
+                or invoice.booking_id != payment.booking_id
+                or invoice.amount != payment.amount
+            ):
+                raise WebhookProcessingError(
+                    "The rent invoice does not match the stored payment."
+                )
+            invoice = invoice.__class__.objects.select_for_update().get(
+                pk=invoice.pk
+            )
+            if invoice.status == "UNPAID":
+                invoice.status = "PAID"
+                invoice.paid_at = timezone.now()
+                invoice.payment_method = "RAZORPAY"
+                invoice.save(
+                    update_fields=[
+                        "status",
+                        "paid_at",
+                        "payment_method",
+                        "updated_at",
+                    ]
+                )
+                Notification.objects.create(
+                    recipient=invoice.booking.tenant,
+                    title="Monthly rent payment received",
+                    message=(
+                        f"Your online payment of ₹{invoice.amount} for "
+                        f"{invoice.period_start:%b %Y} was confirmed."
+                    ),
+                    notification_type="PAYMENT",
+                )
+            else:
+                refund, _ = create_refund_request(
+                    invoice.booking,
+                    payment.amount,
+                    "Rent payment arrived after the invoice was settled or voided.",
+                    f"late-rent-payment-{invoice.pk}-{payment.pk}",
+                    original_payment=payment,
+                )
+                generated_refund_id = refund.pk
         else:
             raise WebhookProcessingError(
                 "The payment type cannot be activated automatically."

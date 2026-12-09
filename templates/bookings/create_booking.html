@@ -5,6 +5,7 @@
 
 {% block content %}
 <section class="form-container">
+    {% include "properties/_photo_cover.html" with photo=property.primary_image alt_text=property.title %}
     <h1>Book {{ property.title }}</h1>
 
     <p>Monthly Rent: ₹{{ property.monthly_rent }}</p>

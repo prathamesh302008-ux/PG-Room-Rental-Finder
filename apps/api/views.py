@@ -1,6 +1,5 @@
 import hashlib
 import hmac
-import math
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
@@ -21,11 +20,14 @@ from drf_spectacular.utils import extend_schema
 
 from apps.bookings.models import Booking, BookingExtension
 from apps.accounts.verification import (
+    OTP_LIFETIME,
     VerificationError,
     VerificationServiceUnavailable,
-    confirm_phone_verification,
+    confirm_email_verification,
+    confirm_login_otp,
+    resend_login_otp,
     send_email_verification,
-    send_phone_verification_code,
+    send_login_otp,
 )
 from apps.bookings.services import (
     BookingOperationError,
@@ -36,6 +38,8 @@ from apps.bookings.services import (
 from apps.notifications.models import Notification
 from apps.payments.gateway import PaymentGatewayError, create_order, fetch_payment
 from apps.payments.models import Payment, Refund
+from apps.rent.models import RentInvoice
+from apps.rent.services import RentOperationError, confirm_offline_rent_payment
 from apps.payments.services import (
     WebhookProcessingError,
     apply_captured_payment,
@@ -43,6 +47,7 @@ from apps.payments.services import (
 from apps.properties.models import Favorite, Property
 from apps.reviews.models import Review
 from apps.subscriptions.models import OwnerSubscription
+from .permissions import IsEmailVerified
 
 from .serializers import (
     BookingCreateSerializer,
@@ -55,17 +60,22 @@ from .serializers import (
     NotificationSerializer,
     LoginResponseSerializer,
     LoginSerializer,
+    LoginCompletionResponseSerializer,
+    LoginOTPConfirmSerializer,
+    LoginOTPResendSerializer,
     MessageSerializer,
+    OfflineRentConfirmationSerializer,
     PaymentSerializer,
     PaymentOrderRequestSerializer,
     PaymentOrderResponseSerializer,
     PaymentVerifyRequestSerializer,
-    PhoneCodeSerializer,
     RegistrationResponseSerializer,
     ProfileSerializer,
+    EmailVerificationConfirmSerializer,
     PropertySerializer,
     RefundSerializer,
     ReviewSerializer,
+    RentInvoiceSerializer,
 )
 
 
@@ -87,15 +97,27 @@ class RegistrationView(GenericAPIView):
         token, _ = Token.objects.get_or_create(user=user)
         try:
             send_email_verification(user, request)
+        except VerificationServiceUnavailable:
+            email_verification_sent = False
+            detail = (
+                "Your account was created, but the verification email could "
+                "not be sent. Check SMTP configuration and request a new code."
+            )
         except VerificationError:
             email_verification_sent = False
+            detail = (
+                "Your account was created, but the verification code is not "
+                "available. Request a new code."
+            )
         else:
             email_verification_sent = True
+            detail = "Please verify your email address using the code sent."
         return Response(
             {
                 "token": token.key,
                 "user": ProfileSerializer(user).data,
                 "email_verification_sent": email_verification_sent,
+                "detail": detail,
             },
             status=status.HTTP_201_CREATED,
         )
@@ -106,7 +128,7 @@ class LoginView(APIView):
 
     @extend_schema(
         request=LoginSerializer,
-        responses={200: LoginResponseSerializer},
+        responses={202: LoginResponseSerializer},
     )
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
@@ -121,9 +143,100 @@ class LoginView(APIView):
                 {"detail": "Invalid username/email or password."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if not user.is_admin and not user.is_email_verified:
+            return Response(
+                {"detail": "Please verify your email address before signing in."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        try:
+            challenge_id = send_login_otp(user)
+        except VerificationServiceUnavailable as error:
+            return Response(
+                {"detail": str(error)},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        except VerificationError as error:
+            return Response(
+                {"detail": str(error)},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        return Response(
+            {
+                "challenge_id": challenge_id,
+                "expires_in": int(OTP_LIFETIME.total_seconds()),
+                "detail": "A login code has been sent to your email.",
+            },
+            status=status.HTTP_202_ACCEPTED,
+        )
+
+
+class LoginOTPConfirmView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(
+        request=LoginOTPConfirmSerializer,
+        responses={200: LoginCompletionResponseSerializer},
+    )
+    def post(self, request):
+        serializer = LoginOTPConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            user = confirm_login_otp(
+                serializer.validated_data["challenge_id"],
+                serializer.validated_data.get("code"),
+            )
+        except VerificationError as error:
+            error_status = (
+                status.HTTP_429_TOO_MANY_REQUESTS
+                if str(error).startswith("Too many incorrect")
+                else status.HTTP_400_BAD_REQUEST
+            )
+            return Response({"detail": str(error)}, status=error_status)
+        if not user.is_admin and not user.is_email_verified:
+            return Response(
+                {"detail": "Please verify your email address before signing in."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         token, _ = Token.objects.get_or_create(user=user)
         return Response(
-            {"token": token.key, "user": ProfileSerializer(user).data}
+            {
+                "token": token.key,
+                "user": ProfileSerializer(user).data,
+            }
+        )
+
+
+class LoginOTPResendView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(
+        request=LoginOTPResendSerializer,
+        responses={202: LoginResponseSerializer},
+    )
+    def post(self, request):
+        serializer = LoginOTPResendSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            challenge_id = resend_login_otp(
+                serializer.validated_data["challenge_id"]
+            )
+        except VerificationServiceUnavailable as error:
+            return Response(
+                {"detail": str(error)},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        except VerificationError as error:
+            return Response(
+                {"detail": str(error)},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        return Response(
+            {
+                "challenge_id": challenge_id,
+                "expires_in": int(OTP_LIFETIME.total_seconds()),
+                "detail": "A new login code has been sent.",
+            },
+            status=status.HTTP_202_ACCEPTED,
         )
 
 
@@ -161,49 +274,30 @@ class EmailVerificationRequestView(APIView):
         except VerificationError as error:
             raise ValidationError({"detail": str(error)}) from error
         return Response(
-            {"detail": "Email verification link sent."},
+            {"detail": "Email verification code sent."},
             status=status.HTTP_202_ACCEPTED,
         )
 
 
-class PhoneVerificationRequestView(APIView):
+class EmailVerificationConfirmView(APIView):
     permission_classes = [IsAuthenticated]
-
-    @extend_schema(request=None, responses={202: MessageSerializer})
-    def post(self, request):
-        try:
-            send_phone_verification_code(request.user)
-        except VerificationServiceUnavailable as error:
-            return Response(
-                {"detail": str(error)},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        except VerificationError as error:
-            raise ValidationError({"detail": str(error)}) from error
-        return Response(
-            {"detail": "Mobile verification code sent."},
-            status=status.HTTP_202_ACCEPTED,
-        )
-
-
-class PhoneVerificationConfirmView(APIView):
-    permission_classes = [IsAuthenticated]
+    serializer_class = EmailVerificationConfirmSerializer
 
     @extend_schema(
-        request=PhoneCodeSerializer,
+        request=EmailVerificationConfirmSerializer,
         responses={200: MessageSerializer},
     )
     def post(self, request):
-        serializer = PhoneCodeSerializer(data=request.data)
+        serializer = self.serializer_class(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            confirm_phone_verification(
+            confirm_email_verification(
                 request.user,
-                serializer.validated_data["code"],
+                serializer.validated_data.get("code"),
             )
         except VerificationError as error:
             raise ValidationError({"detail": str(error)}) from error
-        return Response({"detail": "Mobile number verified."})
+        return Response({"detail": "Your email address has been verified."})
 
 
 class PropertyViewSet(viewsets.ReadOnlyModelViewSet):
@@ -228,6 +322,7 @@ class PropertyViewSet(viewsets.ReadOnlyModelViewSet):
             queryset = queryset.filter(
                 models_q("address", location)
                 | models_q("city", location)
+                | models_q("district", location)
                 | models_q("pincode", location)
             )
         valid_categories = {value for value, _ in Property.PROPERTY_TYPES}
@@ -279,37 +374,6 @@ class PropertyViewSet(viewsets.ReadOnlyModelViewSet):
             if query.get(facility) == "true":
                 queryset = queryset.filter(**{facility: True})
 
-        latitude = query.get("lat")
-        longitude = query.get("lng")
-        radius = query.get("radius_km", "10")
-        if latitude or longitude:
-            try:
-                latitude_value = float(latitude)
-                longitude_value = float(longitude)
-                radius_value = float(radius)
-            except (TypeError, ValueError) as error:
-                raise ValidationError(
-                    {"location": "Provide valid lat, lng, and radius_km values."}
-                ) from error
-            if (
-                not -90 <= latitude_value <= 90
-                or not -180 <= longitude_value <= 180
-                or not 1 <= radius_value <= 100
-            ):
-                raise ValidationError(
-                    {"location": "Coordinates or radius are out of range."}
-                )
-            lat_delta = radius_value / 111
-            lon_delta = radius_value / max(
-                111 * abs(math.cos(math.radians(latitude_value))),
-                1,
-            )
-            queryset = queryset.filter(
-                latitude__gte=latitude_value - lat_delta,
-                latitude__lte=latitude_value + lat_delta,
-                longitude__gte=longitude_value - lon_delta,
-                longitude__lte=longitude_value + lon_delta,
-            )
         ordering = query.get("ordering", "-created_at")
         if ordering not in {"-created_at", "monthly_rent", "-monthly_rent"}:
             raise ValidationError({"ordering": "Unsupported sort order."})
@@ -333,7 +397,7 @@ class PropertyCategoryView(APIView):
 
 
 class BookingViewSet(viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEmailVerified]
     queryset = Booking.objects.none()
     http_method_names = ["get", "post", "head", "options"]
 
@@ -379,7 +443,7 @@ class BookingViewSet(viewsets.ModelViewSet):
 
 
 class BookingExtensionListCreateView(ListCreateAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEmailVerified]
     queryset = BookingExtension.objects.none()
 
     def get_queryset(self):
@@ -408,7 +472,7 @@ class BookingExtensionListCreateView(ListCreateAPIView):
 
 class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = PaymentSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEmailVerified]
     queryset = Payment.objects.none()
 
     def get_queryset(self):
@@ -418,11 +482,12 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
             "booking",
             "extension",
             "subscription",
+            "rent_invoice",
         )
 
 
 class PaymentOrderView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEmailVerified]
 
     @extend_schema(
         request=PaymentOrderRequestSerializer,
@@ -434,6 +499,15 @@ class PaymentOrderView(APIView):
     def post(self, request):
         serializer = PaymentOrderRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        if "rent_invoice_id" in serializer.validated_data:
+            raise ValidationError(
+                {
+                    "rent_invoice_id": (
+                        "Monthly rent must be paid offline to the Owner "
+                        "at the property."
+                    )
+                }
+            )
         selectors = [
             ("booking_id", "BOOKING_TOKEN"),
             ("extension_id", "BOOKING_EXTENSION"),
@@ -542,7 +616,7 @@ class PaymentOrderView(APIView):
 
 
 class PaymentVerifyView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEmailVerified]
 
     @extend_schema(
         request=PaymentVerifyRequestSerializer,
@@ -590,7 +664,7 @@ class PaymentVerifyView(APIView):
 
 class RefundViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = RefundSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEmailVerified]
     queryset = Refund.objects.none()
 
     def get_queryset(self):
@@ -601,9 +675,49 @@ class RefundViewSet(viewsets.ReadOnlyModelViewSet):
         ).select_related("booking", "original_payment")
 
 
+class RentInvoiceViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = RentInvoiceSerializer
+    permission_classes = [IsEmailVerified]
+    queryset = RentInvoice.objects.none()
+
+    def get_queryset(self):
+        queryset = RentInvoice.objects.select_related(
+            "booking__property",
+            "booking__tenant",
+            "offline_confirmed_by",
+        )
+        if self.request.user.is_staff:
+            return queryset
+        if self.request.user.role == "TENANT":
+            return queryset.filter(booking__tenant=self.request.user)
+        if self.request.user.role == "OWNER":
+            return queryset.filter(
+                booking__property__owner=self.request.user
+            )
+        return queryset.none()
+
+    @action(detail=True, methods=["post"], url_path="confirm-offline")
+    def confirm_offline(self, request, pk=None):
+        if request.user.role != "OWNER":
+            raise PermissionDenied("Only property Owners can confirm offline rent.")
+        invoice = self.get_object()
+        serializer = OfflineRentConfirmationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            invoice = confirm_offline_rent_payment(
+                invoice.pk,
+                request.user,
+                reference=serializer.validated_data.get("reference", ""),
+                notes=serializer.validated_data.get("notes", ""),
+            )
+        except RentOperationError as error:
+            raise ValidationError({"detail": str(error)}) from error
+        return Response(self.get_serializer(invoice).data)
+
+
 class ReviewViewSet(viewsets.ModelViewSet):
     serializer_class = ReviewSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEmailVerified]
     queryset = Review.objects.none()
     http_method_names = ["get", "post", "head", "options"]
 
@@ -639,7 +753,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
 
 class FavoriteViewSet(viewsets.ModelViewSet):
     serializer_class = FavoriteSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEmailVerified]
     queryset = Favorite.objects.none()
     http_method_names = ["get", "post", "delete", "head", "options"]
 
@@ -672,7 +786,7 @@ class FavoriteViewSet(viewsets.ModelViewSet):
 
 class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = NotificationSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEmailVerified]
     queryset = Notification.objects.none()
 
     def get_queryset(self):

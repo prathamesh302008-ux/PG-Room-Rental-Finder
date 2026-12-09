@@ -1,0 +1,46 @@
+<div
+    class="property-photo-preview-grid"
+    data-new-photo-previews
+    data-existing-photo-count="{{ existing_photo_count|default:0 }}"
+    aria-live="polite"
+></div>
+<script>
+    (function () {
+        const input = document.querySelector("[data-property-photo-input]");
+        const preview = document.querySelector("[data-new-photo-previews]");
+        if (!input || !preview) {
+            return;
+        }
+
+        let previewUrls = [];
+        input.addEventListener("change", function () {
+            previewUrls.forEach(URL.revokeObjectURL);
+            previewUrls = [];
+            preview.replaceChildren();
+
+            Array.from(input.files).forEach(function (file, index) {
+                const url = URL.createObjectURL(file);
+                previewUrls.push(url);
+
+                const item = document.createElement("figure");
+                item.className = "property-photo-preview";
+                const image = document.createElement("img");
+                image.src = url;
+                image.alt = "Preview of " + file.name;
+                const caption = document.createElement("figcaption");
+                caption.textContent = file.name;
+                const label = document.createElement("label");
+                const radio = document.createElement("input");
+                radio.type = "radio";
+                radio.name = "primary_image";
+                radio.value = "new-" + index;
+                radio.checked =
+                    index === 0 &&
+                    Number(preview.dataset.existingPhotoCount) === 0;
+                label.append(radio, document.createTextNode(" Use as cover"));
+                item.append(image, caption, label);
+                preview.append(item);
+            });
+        });
+    })();
+</script>

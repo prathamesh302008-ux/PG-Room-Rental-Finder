@@ -1,0 +1,18 @@
+<div class="property-photo-cover">
+    {% if photo %}
+        <img
+            src="{{ photo.image.url }}"
+            alt="{{ photo.caption|default:alt_text }}"
+            loading="lazy"
+            decoding="async"
+            onerror="this.hidden=true; this.nextElementSibling.hidden=false;"
+        >
+        <div class="property-photo-fallback" hidden role="img" aria-label="Photo unavailable">
+            <span>Photo unavailable</span>
+        </div>
+    {% else %}
+        <div class="property-photo-fallback" role="img" aria-label="No property photo available">
+            <span>No property photo</span>
+        </div>
+    {% endif %}
+</div>

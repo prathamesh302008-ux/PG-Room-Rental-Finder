@@ -4,38 +4,40 @@
 {% block title %}Customer Dashboard{% endblock %}
 
 {% block content %}
-<section class="page-container">
-    <h1>Customer Dashboard</h1>
-    <p>Welcome, {{ request.user.first_name|default:request.user.username }}</p>
+<section class="page-container dashboard-page" aria-label="Customer account overview">
+    {% if not request.user.is_email_verified %}
+        <p class="verification-notice">Please verify your email address.</p>
+    {% endif %}
     <p>Email verification: {% if request.user.is_email_verified %}Verified{% else %}Not verified{% endif %}</p>
     {% if not request.user.is_email_verified %}
         <form method="post" action="{% url 'accounts:resend_email_verification' %}">
             {% csrf_token %}
-            <button type="submit">Send email verification link</button>
+            <button type="submit">Resend Verification Email</button>
         </form>
     {% endif %}
-    <p>Mobile verification: {% if request.user.is_phone_verified %}Verified{% else %}Not verified{% endif %}</p>
-    {% if not request.user.is_phone_verified %}
-        <form method="post" action="{% url 'accounts:send_phone_code' %}">
-            {% csrf_token %}
-            <button type="submit">Send mobile verification code</button>
-        </form>
-        <form method="post" action="{% url 'accounts:verify_phone_code' %}">
-            {% csrf_token %}
-            <label for="phone-verification-code">Six-digit code</label>
-            <input id="phone-verification-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
-            <button type="submit">Verify mobile number</button>
-        </form>
-    {% endif %}
-
     <div class="dashboard-grid">
         <a href="{% url 'properties:list' %}">Find Rooms</a>
         <a href="{% url 'bookings:my_bookings' %}">My Bookings</a>
         <a href="{% url 'properties:favorites' %}">Saved Properties</a>
         <a href="{% url 'payments:history' %}">Payment History</a>
+        <a href="{% url 'rent:customer' %}">Monthly Rent Invoices</a>
         <a href="{% url 'chat:conversation_list' %}">Messages</a>
         <a href="{% url 'notifications:list' %}">Notifications</a>
         <a href="{% url 'customers:profile' %}">My Profile</a>
+    </div>
+    <h2>Recent bookings</h2>
+    <div class="property-grid">
+        {% for booking in recent_bookings %}
+            <article class="property-card">
+                {% include "properties/_photo_cover.html" with photo=booking.property.primary_image alt_text=booking.property.title %}
+                <h3>{{ booking.property.title }}</h3>
+                <p>{{ booking.property.city }}, {{ booking.property.state }}</p>
+                <p>{{ booking.get_status_display }}</p>
+                <a href="{% url 'bookings:detail' booking.pk %}">View booking</a>
+            </article>
+        {% empty %}
+            <p>Your property photos and booking summaries will appear here after you book a room.</p>
+        {% endfor %}
     </div>
 </section>
 {% endblock %}

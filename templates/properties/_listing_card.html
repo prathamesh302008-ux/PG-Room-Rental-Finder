@@ -1,0 +1,66 @@
+<article class="property-card listing-card">
+    {% include "properties/_photo_cover.html" with photo=property.primary_image alt_text=property.title %}
+    <div class="listing-card-content">
+        {% with photo_count=property.images.all|length %}
+            {% if photo_count > 1 %}
+                <div class="listing-photo-gallery" aria-label="Property photo gallery">
+                    {% for photo in property.images.all %}
+                        <a href="{% url 'properties:detail' property.slug %}#property-gallery" aria-label="View photo {{ forloop.counter }} of {{ photo_count }} for {{ property.title }}">
+                            <img
+                                src="{{ photo.image.url }}"
+                                alt="{{ photo.caption|default:property.title }}"
+                                loading="lazy"
+                                decoding="async"
+                                onerror="this.hidden=true"
+                            >
+                        </a>
+                    {% endfor %}
+                </div>
+                <p class="listing-photo-count">{{ photo_count }} property photos</p>
+            {% endif %}
+        {% endwith %}
+        <div class="listing-card-badges">
+            {% if property.is_featured %}<span class="listing-badge premium-badge">Premium</span>{% endif %}
+            {% if property.is_available and property.available_beds > 0 %}
+                <span class="listing-badge available-badge">Available · {{ property.available_beds }} bed{{ property.available_beds|pluralize }}</span>
+            {% else %}
+                <span class="listing-badge unavailable-badge">Unavailable</span>
+            {% endif %}
+        </div>
+        <h2>{{ property.title }}</h2>
+        <p class="listing-location">{{ property.address }}, {{ property.city }}{% if property.district %}, {{ property.district }}{% endif %}, {{ property.state }} {{ property.pincode }}</p>
+        <p class="listing-rent">₹{{ property.monthly_rent }} <span>/ month</span></p>
+        <p><strong>Room type:</strong> {{ property.get_property_type_display }}</p>
+        <div class="listing-facilities">
+            <strong>Facilities:</strong>
+            <ul class="facility-tags">
+                {% if property.has_wifi %}<li>Wi-Fi</li>{% endif %}
+                {% if property.has_ac %}<li>Air conditioning</li>{% endif %}
+                {% if property.has_food %}<li>Food</li>{% endif %}
+                {% if property.has_parking %}<li>Parking</li>{% endif %}
+                {% if property.has_washing_machine %}<li>Washing machine</li>{% endif %}
+                {% if property.has_cctv %}<li>CCTV</li>{% endif %}
+                {% if property.has_power_backup %}<li>Power backup</li>{% endif %}
+                {% if not property.has_wifi and not property.has_ac and not property.has_food and not property.has_parking and not property.has_washing_machine and not property.has_cctv and not property.has_power_backup %}
+                    <li>Not listed</li>
+                {% endif %}
+            </ul>
+        </div>
+        <p class="listing-rating">
+            {% if property.review_count %}
+                <span aria-label="Rated {{ property.review_average|floatformat:1 }} out of 5">★ {{ property.review_average|floatformat:1 }}/5</span>
+                <span>({{ property.review_count }} review{{ property.review_count|pluralize }})</span>
+            {% else %}
+                No reviews yet
+            {% endif %}
+        </p>
+        <div class="listing-card-actions">
+            <a class="btn" href="{% url 'properties:detail' property.slug %}">View Details</a>
+            {% if property.is_available and property.available_beds > 0 and user.is_authenticated and user.role == "TENANT" %}
+                <a class="btn listing-book-button" href="{% url 'bookings:create' property.id %}">Book Now</a>
+            {% elif property.is_available and property.available_beds > 0 and not user.is_authenticated %}
+                <a class="btn listing-book-button" href="{% url 'accounts:login' %}">Log in to book</a>
+            {% endif %}
+        </div>
+    </div>
+</article>

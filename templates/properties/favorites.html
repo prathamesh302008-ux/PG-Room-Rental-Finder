@@ -8,9 +8,7 @@
     <div class="property-grid">
         {% for favorite in favorites %}
             <article class="property-card">
-                {% with favorite.property.images.all|first as photo %}
-                    {% if photo %}<img src="{{ photo.image.url }}" alt="{{ favorite.property.title }}">{% endif %}
-                {% endwith %}
+                {% include "properties/_photo_cover.html" with photo=favorite.property.primary_image alt_text=favorite.property.title %}
                 <h2>{{ favorite.property.title }}</h2>
                 <p>{{ favorite.property.city }}, {{ favorite.property.state }}</p>
                 <p>₹{{ favorite.property.monthly_rent }} / month</p>

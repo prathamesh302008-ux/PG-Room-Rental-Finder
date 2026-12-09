@@ -3,8 +3,7 @@
 {% block title %}Admin Dashboard | PG Room Rental Finder{% endblock %}
 
 {% block content %}
-<section class="page-container">
-    <h1>Admin Dashboard</h1>
+<section class="page-container dashboard-page" aria-label="Platform administration overview">
     <p>Platform overview and moderation queues.</p>
 
     <div class="dashboard-grid">
@@ -19,6 +18,8 @@
         <div><strong>Cancelled bookings</strong><p>{{ booking_counts.cancelled }}</p></div>
         <div><strong>Payments</strong><p>{{ payment_count }}</p></div>
         <div><strong>Refund records</strong><p>{{ refund_count }}</p></div>
+        <div><strong>Unpaid rent invoices</strong><p>{{ rent_counts.unpaid }}</p></div>
+        <div><strong>Overdue rent invoices</strong><p>{{ rent_counts.overdue }}</p></div>
         <div><strong>Reviews</strong><p>{{ review_count }}</p></div>
     </div>
 
@@ -27,6 +28,7 @@
         {% for label, url in admin_links %}
             <a href="{{ url }}">{{ label }}</a>
         {% endfor %}
+        <a href="{% url 'rent:admin' %}">Monitor monthly rent</a>
     </div>
     <p><a class="btn" href="{% url 'admin:index' %}">Open Django Admin</a></p>
 </section>

@@ -97,10 +97,6 @@ class Booking(models.Model):
         return self.monthly_rent * self.rental_months
 
     @builtin_property
-    def remaining_rent(self):
-        return self.total_rent - self.token_amount
-
-    @builtin_property
     def end_date(self):
         month_index = self.move_in_date.month - 1 + self.rental_months
         year = self.move_in_date.year + month_index // 12

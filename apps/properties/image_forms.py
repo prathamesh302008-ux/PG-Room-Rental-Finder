@@ -1,6 +1,8 @@
 
 from django import forms
 
+from .forms import MAX_PROPERTY_IMAGES
+
 
 class MultipleImageInput(forms.ClearableFileInput):
     allow_multiple_selected = True
@@ -33,9 +35,9 @@ class PropertyImagesForm(forms.Form):
     def clean_images(self):
         images = self.cleaned_data.get("images", [])
 
-        if len(images) > 8:
+        if len(images) > MAX_PROPERTY_IMAGES:
             raise forms.ValidationError(
-                "You can upload maximum 8 photos."
+                f"You can upload maximum {MAX_PROPERTY_IMAGES} photos."
             )
 
         for image in images:

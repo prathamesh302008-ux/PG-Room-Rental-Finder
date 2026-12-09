@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Owner Rent Management{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Monthly Rent Management</h1>
+    <p>Review rent invoices for your properties. Confirm an offline payment only after you have received it. Any legacy pending online order captured after offline confirmation is automatically sent for refund.</p>
+    <div class="dashboard-grid">
+        <div><strong>Outstanding</strong><p>₹{{ totals.unpaid }}</p></div>
+        <div><strong>Overdue</strong><p>₹{{ totals.overdue }}</p></div>
+        <div><strong>Collected</strong><p>₹{{ totals.paid }}</p></div>
+    </div>
+    <div class="rent-invoice-list">
+        {% for invoice in invoices %}
+            <article class="booking-card rent-invoice">
+                <h2>{{ invoice.booking.property.title }}</h2>
+                <p>Customer: {{ invoice.booking.tenant.get_full_name|default:invoice.booking.tenant.username }}</p>
+                <p>Period: {{ invoice.period_start|date:"M j, Y" }} – {{ invoice.period_end|date:"M j, Y" }}</p>
+                <p>Due: {{ invoice.due_date|date:"M j, Y" }}</p>
+                <p>Amount: ₹{{ invoice.amount }}</p>
+                <p>Status:
+                    {% if invoice.is_overdue %}
+                        <strong class="status-overdue">Overdue</strong>
+                    {% else %}
+                        {{ invoice.get_status_display }}
+                    {% endif %}
+                </p>
+                {% if invoice.payment_method == "OFFLINE" %}
+                    <p>Confirmed by you on {{ invoice.offline_confirmed_at|date:"M j, Y H:i" }}{% if invoice.offline_reference %}; reference {{ invoice.offline_reference }}{% endif %}</p>
+                    {% if invoice.offline_notes %}<p>Notes: {{ invoice.offline_notes }}</p>{% endif %}
+                {% elif invoice.status == "PAID" %}
+                    <p>Online payment received {{ invoice.paid_at|date:"M j, Y H:i" }}.</p>
+                {% elif invoice.status == "UNPAID" %}
+                    <form method="post" action="{% url 'rent:confirm_offline' invoice.pk %}">
+                        {% csrf_token %}
+                        <label for="reference-{{ invoice.pk }}">Receipt or transaction reference</label>
+                        <input id="reference-{{ invoice.pk }}" name="reference" maxlength="100">
+                        <label for="notes-{{ invoice.pk }}">Notes</label>
+                        <textarea id="notes-{{ invoice.pk }}" name="notes" maxlength="500" rows="2"></textarea>
+                        <button type="submit">Confirm received offline payment</button>
+                    </form>
+                {% else %}
+                    <p>This invoice was voided when the booking was cancelled.</p>
+                {% endif %}
+                {% for payment in invoice.payments.all %}
+                    <p>Online payment #{{ payment.pk }}: ₹{{ payment.amount }} — {{ payment.get_status_display }}</p>
+                    {% for refund in payment.refunds.all %}
+                        <p>Refund #{{ refund.pk }}: ₹{{ refund.amount }} — {{ refund.get_status_display }}</p>
+                    {% endfor %}
+                {% endfor %}
+            </article>
+        {% empty %}
+            <p>No monthly rent invoices are associated with your bookings yet.</p>
+        {% endfor %}
+    </div>
+    {% if invoices.has_other_pages %}
+        <nav class="pagination" aria-label="Invoice pages">
+            {% if invoices.has_previous %}<a href="?page={{ invoices.previous_page_number }}">Previous</a>{% endif %}
+            <span>Page {{ invoices.number }} of {{ invoices.paginator.num_pages }}</span>
+            {% if invoices.has_next %}<a href="?page={{ invoices.next_page_number }}">Next</a>{% endif %}
+        </nav>
+    {% endif %}
+</section>
+{% endblock %}

@@ -6,6 +6,7 @@ from django.utils import timezone
 from apps.properties.models import Property
 from apps.payments.services import create_refund_request, submit_refund
 from apps.notifications.models import Notification
+from apps.rent.models import RentInvoice
 
 from .models import Booking, BookingExtension
 
@@ -93,6 +94,14 @@ def cancel_booking(booking_id, customer, reason):
                 "status",
                 "updated_at",
             ]
+        )
+        RentInvoice.objects.filter(
+            booking=booking,
+            status=RentInvoice.Status.UNPAID,
+            period_start__gte=timezone.localdate(),
+        ).update(
+            status=RentInvoice.Status.VOID,
+            updated_at=timezone.now(),
         )
 
         if booking.payment_status == "TOKEN_PAID" and booking.refund_amount > 0:

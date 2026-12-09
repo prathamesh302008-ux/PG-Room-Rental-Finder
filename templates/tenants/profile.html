@@ -5,12 +5,51 @@
 
 {% block content %}
 <section class="form-container">
-    <h1>My Profile</h1>
+    <div class="profile-heading">
+        <div>
+            <p class="eyebrow">CUSTOMER ACCOUNT</p>
+            <h1>My Profile</h1>
+        </div>
+        <a class="profile-password-link" href="{% url 'accounts:password_change' %}">Update Password</a>
+    </div>
 
     <form method="post">
         {% csrf_token %}
         {{ form.as_p }}
         <button type="submit">Save Profile</button>
     </form>
+
+    <section class="email-change-panel" aria-labelledby="email-change-title">
+        <p class="eyebrow">LOGIN DETAILS</p>
+        <h2 id="email-change-title">Change Email Address</h2>
+        <p class="current-email">
+            Current registered email:
+            <strong>{{ request.user.email }}</strong>
+        </p>
+
+        {% if pending_email_change %}
+            <div class="email-change-pending" role="status">
+                Verification is pending for <strong>{{ pending_email_change }}</strong>.
+                Your current login email remains active until you verify the new address.
+                The 6-digit code expires after five minutes.
+            </div>
+            <form method="post" action="{% url 'customers:resend_email_change_verification' %}">
+                {% csrf_token %}
+                <button type="submit" class="secondary-button">Resend Verification Code</button>
+            </form>
+            <form method="post" action="{% url 'accounts:verify_email' %}">
+                {% csrf_token %}
+                <label for="{{ email_otp_form.code.id_for_label }}">6-digit verification code</label>
+                {{ email_otp_form.code }}
+                {{ email_otp_form.code.errors }}
+                <button type="submit">Verify new email</button>
+            </form>
+        {% endif %}
+        <form method="post" action="{% url 'customers:request_email_change' %}">
+            {% csrf_token %}
+            {{ email_change_form.as_p }}
+            <button type="submit">Send Verification Code</button>
+        </form>
+    </section>
 </section>
 {% endblock %}

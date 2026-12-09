@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Rent Monitoring{% endblock %}
+
+{% block content %}
+<section class="page-container">
+    <h1>Monthly Rent Monitoring</h1>
+    <div class="dashboard-grid">
+        <div><strong>All invoices</strong><p>{{ counts.total }}</p></div>
+        <div><strong>Unpaid</strong><p>{{ counts.unpaid }}</p></div>
+        <div><strong>Overdue</strong><p>{{ counts.overdue }}</p></div>
+        <div><strong>Paid</strong><p>{{ counts.paid }}</p></div>
+        <div><strong>Outstanding amount</strong><p>₹{{ counts.unpaid_amount }}</p></div>
+        <div><strong>Collected amount</strong><p>₹{{ counts.paid_amount }}</p></div>
+    </div>
+    <form method="get" class="filter-form">
+        <label for="rent-status">Status</label>
+        <select id="rent-status" name="status">
+            <option value="">All statuses</option>
+            {% for value, label in statuses %}
+                <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+            <option value="OVERDUE" {% if status_filter == "OVERDUE" %}selected{% endif %}>Overdue</option>
+        </select>
+        <label for="rent-query">Customer, property or receipt reference</label>
+        <input id="rent-query" name="q" value="{{ query }}">
+        <button type="submit">Filter invoices</button>
+        <a href="{% url 'rent:admin' %}">Clear filters</a>
+    </form>
+    <div class="rent-invoice-list">
+        {% for invoice in invoices %}
+            <article class="booking-card rent-invoice">
+                <h2>Invoice #{{ invoice.pk }} — {{ invoice.booking.property.title }}</h2>
+                <p>Customer: {{ invoice.booking.tenant.username }} · Owner: {{ invoice.booking.property.owner.username }}</p>
+                <p>Period: {{ invoice.period_start|date:"M j, Y" }} – {{ invoice.period_end|date:"M j, Y" }} · Due {{ invoice.due_date|date:"M j, Y" }}</p>
+                <p>Amount: ₹{{ invoice.amount }} · Status: {% if invoice.is_overdue %}Overdue{% else %}{{ invoice.get_status_display }}{% endif %}</p>
+                {% if invoice.paid_at %}<p>Paid: {{ invoice.paid_at|date:"M j, Y H:i" }} by {{ invoice.get_payment_method_display }}</p>{% endif %}
+                {% if invoice.offline_reference %}<p>Offline reference: {{ invoice.offline_reference }}</p>{% endif %}
+                {% for payment in invoice.payments.all %}
+                    <p>Online payment #{{ payment.pk }}: {{ payment.get_status_display }} ({{ payment.gateway_payment_id|default:payment.gateway_order_id|default:"No gateway reference" }})</p>
+                    {% if payment.status == "SUCCESS" or payment.status == "REFUNDED" %}
+                        <a href="{% url 'payments:request_payment_refund' payment.pk %}">Request full or partial refund</a>
+                    {% endif %}
+                    {% for refund in payment.refunds.all %}
+                        <p>Refund #{{ refund.pk }}: ₹{{ refund.amount }} — {{ refund.get_status_display }}</p>
+                    {% endfor %}
+                {% endfor %}
+            </article>
+        {% empty %}
+            <p>No rent invoices match these filters.</p>
+        {% endfor %}
+    </div>
+    {% if invoices.has_other_pages %}
+        <nav class="pagination" aria-label="Invoice pages">
+            {% if invoices.has_previous %}<a href="?page={{ invoices.previous_page_number }}&status={{ status_filter|urlencode }}&q={{ query|urlencode }}">Previous</a>{% endif %}
+            <span>Page {{ invoices.number }} of {{ invoices.paginator.num_pages }}</span>
+            {% if invoices.has_next %}<a href="?page={{ invoices.next_page_number }}&status={{ status_filter|urlencode }}&q={{ query|urlencode }}">Next</a>{% endif %}
+        </nav>
+    {% endif %}
+</section>
+{% endblock %}

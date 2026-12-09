@@ -4,29 +4,17 @@
 {% block title %}Owner Dashboard{% endblock %}
 
 {% block content %}
-<section class="page-container">
-    <h1>Owner Dashboard</h1>
-    <p>Welcome, {{ request.user.first_name|default:request.user.username }}</p>
+<section class="page-container dashboard-page" aria-label="Owner account overview">
     <p>Owner verification: {{ profile.get_verification_status_display }}</p>
+    {% if not request.user.is_email_verified %}
+        <p class="verification-notice">Please verify your email address.</p>
+    {% endif %}
     <p>Properties: {{ properties.count }} | Booking requests: {{ booking_count }}</p>
     <p>Email verification: {% if request.user.is_email_verified %}Verified{% else %}Not verified{% endif %}</p>
     {% if not request.user.is_email_verified %}
         <form method="post" action="{% url 'accounts:resend_email_verification' %}">
             {% csrf_token %}
-            <button type="submit">Send email verification link</button>
-        </form>
-    {% endif %}
-    <p>Mobile verification: {% if request.user.is_phone_verified %}Verified{% else %}Not verified{% endif %}</p>
-    {% if not request.user.is_phone_verified %}
-        <form method="post" action="{% url 'accounts:send_phone_code' %}">
-            {% csrf_token %}
-            <button type="submit">Send mobile verification code</button>
-        </form>
-        <form method="post" action="{% url 'accounts:verify_phone_code' %}">
-            {% csrf_token %}
-            <label for="phone-verification-code">Six-digit code</label>
-            <input id="phone-verification-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
-            <button type="submit">Verify mobile number</button>
+            <button type="submit">Resend Verification Email</button>
         </form>
     {% endif %}
     {% if active_subscription %}
@@ -43,6 +31,7 @@
         {% endif %}
         <a href="{% url 'owners:profile' %}">Owner Profile</a>
         <a href="{% url 'bookings:my_bookings' %}">Booking Requests</a>
+        <a href="{% url 'rent:owner' %}">Monthly Rent Management</a>
         <a href="{% url 'chat:conversation_list' %}">Messages</a>
         <a href="{% url 'subscriptions:plans' %}">Subscription Plans</a>
         <a href="{% url 'subscriptions:my_subscription' %}">My Subscription</a>
@@ -52,6 +41,7 @@
     <div class="property-grid">
         {% for property in properties %}
             <article class="property-card">
+                {% include "properties/_photo_cover.html" with photo=property.primary_image alt_text=property.title %}
                 <h3>{{ property.title }}</h3>
                 <p>{{ property.city }} · {{ property.get_approval_status_display }}</p>
                 <p>{{ property.available_beds }} of {{ property.total_beds }} beds available</p>

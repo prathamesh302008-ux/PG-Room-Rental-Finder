@@ -35,12 +35,14 @@ class PaymentRequestTests(TestCase):
             username="paymentcustomer",
             email="paymentcustomer@example.com",
             password="StrongPassword123!",
+            is_email_verified=True,
         )
         self.owner = User.objects.create_user(
             username="paymentowner",
             email="paymentowner@example.com",
             password="StrongPassword123!",
             role=User.Role.OWNER,
+            is_email_verified=True,
         )
         property_obj = Property.objects.create(
             owner=self.owner,
@@ -96,12 +98,14 @@ class PaymentWebhookAndRefundTests(TestCase):
             username="webhookcustomer",
             email="webhookcustomer@example.com",
             password="StrongPassword123!",
+            is_email_verified=True,
         )
         self.owner = User.objects.create_user(
             username="webhookowner",
             email="webhookowner@example.com",
             password="StrongPassword123!",
             role=User.Role.OWNER,
+            is_email_verified=True,
         )
         property_obj = Property.objects.create(
             owner=self.owner,

@@ -9,6 +9,7 @@ class PaymentAdmin(admin.ModelAdmin):
         "id",
         "user",
         "booking",
+        "rent_invoice",
         "payment_type",
         "amount",
         "status",
@@ -26,6 +27,7 @@ class PaymentAdmin(admin.ModelAdmin):
         "user__username",
         "gateway_order_id",
         "gateway_payment_id",
+        "rent_invoice__id",
     )
 
     readonly_fields = (

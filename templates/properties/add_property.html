@@ -10,6 +10,9 @@
 
     <h1>Add New Property</h1>
 
+    {% if media_storage_warning %}
+        <p class="media-storage-notice" role="status">{{ media_storage_warning }}</p>
+    {% endif %}
     <p>
         Enter your property details and upload property photos.
     </p>
@@ -36,11 +39,12 @@
         <h3>Property Photos</h3>
 
         <p>
-            You can upload maximum 8 photos.
-            Each photo must be below 5 MB.
+            A main cover photo is required. Add up to 9 optional photos.
+            Use JPG, JPEG, PNG, or WEBP images, up to 5 MB each.
         </p>
 
         {{ image_form.as_p }}
+        {% include "properties/_photo_upload_preview.html" with existing_photo_count=0 %}
 
         <button type="submit">
             Submit Property

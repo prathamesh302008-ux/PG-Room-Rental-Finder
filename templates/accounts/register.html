@@ -111,11 +111,11 @@
 <div class="register-wrapper">
     <div class="register-card">
 
-        <h1 class="register-title">{% if is_owner_registration %}Owner Registration{% else %}Customer Registration{% endif %}</h1>
+        <h1 class="register-title">Customer Registration</h1>
 
-        <p class="register-subtitle">{% if is_owner_registration %}Submit your identity and ownership details for Admin verification.{% else %}Join PG Room Rental Finder{% endif %}</p>
+        <p class="register-subtitle">Join PG Room Rental Finder</p>
 
-        <form method="POST" enctype="multipart/form-data">
+        <form method="POST">
             {% csrf_token %}
 
             {% if form.non_field_errors %}
@@ -139,7 +139,7 @@
             {% endfor %}
 
             <button type="submit" class="register-btn">
-                {% if is_owner_registration %}SUBMIT OWNER APPLICATION{% else %}CREATE CUSTOMER ACCOUNT{% endif %}
+                CREATE CUSTOMER ACCOUNT
             </button>
 
         </form>

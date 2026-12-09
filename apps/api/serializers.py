@@ -6,6 +6,7 @@ from drf_spectacular.utils import extend_schema_field
 from apps.bookings.models import Booking, BookingExtension
 from apps.notifications.models import Notification
 from apps.payments.models import Payment, Refund
+from apps.rent.models import RentInvoice
 from apps.properties.models import Favorite, Property, PropertyImage
 from apps.reviews.models import Review
 
@@ -74,6 +75,12 @@ class LoginSerializer(serializers.Serializer):
 
 
 class LoginResponseSerializer(serializers.Serializer):
+    challenge_id = serializers.CharField()
+    expires_in = serializers.IntegerField()
+    detail = serializers.CharField()
+
+
+class LoginCompletionResponseSerializer(serializers.Serializer):
     token = serializers.CharField()
     user = serializers.DictField()
 
@@ -82,8 +89,27 @@ class MessageSerializer(serializers.Serializer):
     detail = serializers.CharField()
 
 
-class PhoneCodeSerializer(serializers.Serializer):
-    code = serializers.RegexField(r"^[0-9]{6}$")
+class EmailVerificationConfirmSerializer(serializers.Serializer):
+    code = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=64,
+        trim_whitespace=False,
+    )
+
+
+class LoginOTPConfirmSerializer(serializers.Serializer):
+    challenge_id = serializers.CharField(max_length=128)
+    code = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=64,
+        trim_whitespace=False,
+    )
+
+
+class LoginOTPResendSerializer(serializers.Serializer):
+    challenge_id = serializers.CharField(max_length=128)
 
 
 class CategorySerializer(serializers.Serializer):
@@ -95,14 +121,21 @@ class PaymentOrderRequestSerializer(serializers.Serializer):
     booking_id = serializers.IntegerField(min_value=1, required=False)
     extension_id = serializers.IntegerField(min_value=1, required=False)
     subscription_id = serializers.IntegerField(min_value=1, required=False)
+    rent_invoice_id = serializers.IntegerField(min_value=1, required=False)
 
     def validate(self, attrs):
         if sum(
             field in attrs
-            for field in ("booking_id", "extension_id", "subscription_id")
+            for field in (
+                "booking_id",
+                "extension_id",
+                "subscription_id",
+                "rent_invoice_id",
+            )
         ) != 1:
             raise serializers.ValidationError(
-                "Provide exactly one booking_id, extension_id, or subscription_id."
+                "Provide exactly one booking_id, extension_id, subscription_id, "
+                "or rent_invoice_id."
             )
         return attrs
 
@@ -125,7 +158,6 @@ class PaymentVerifyRequestSerializer(serializers.Serializer):
 class ProfileSerializer(serializers.ModelSerializer):
     role = serializers.CharField(source="get_role_display", read_only=True)
     is_email_verified = serializers.BooleanField(read_only=True)
-    is_phone_verified = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
@@ -139,14 +171,13 @@ class ProfileSerializer(serializers.ModelSerializer):
             "profile_photo",
             "role",
             "is_email_verified",
-            "is_phone_verified",
         )
         read_only_fields = (
             "id",
             "username",
+            "email",
             "role",
             "is_email_verified",
-            "is_phone_verified",
         )
 
     def validate_phone(self, value):
@@ -160,36 +191,11 @@ class ProfileSerializer(serializers.ModelSerializer):
             )
         return value
 
-    def update(self, instance, validated_data):
-        email_changed = (
-            "email" in validated_data
-            and validated_data["email"].lower() != instance.email.lower()
-        )
-        phone_changed = (
-            "phone" in validated_data
-            and validated_data["phone"] != instance.phone
-        )
-        if email_changed:
-            validated_data["email"] = validated_data["email"].lower()
-            validated_data["is_email_verified"] = False
-        if phone_changed:
-            validated_data["is_phone_verified"] = False
-        user = super().update(instance, validated_data)
-        if phone_changed:
-            from apps.accounts.models import VerificationState
-
-            VerificationState.objects.filter(user=user).update(
-                phone="",
-                phone_code_digest="",
-                phone_code_expires_at=None,
-            )
-        return user
-
-
 class RegistrationResponseSerializer(serializers.Serializer):
     token = serializers.CharField()
     user = ProfileSerializer()
     email_verification_sent = serializers.BooleanField()
+    detail = serializers.CharField()
 
 
 class PropertyImageSerializer(serializers.ModelSerializer):
@@ -224,6 +230,7 @@ class PropertySerializer(serializers.ModelSerializer):
             "token_amount",
             "address",
             "city",
+            "district",
             "state",
             "pincode",
             "latitude",
@@ -352,6 +359,7 @@ class PaymentSerializer(serializers.ModelSerializer):
             "booking",
             "extension",
             "subscription",
+            "rent_invoice",
             "payment_type",
             "amount",
             "status",
@@ -362,6 +370,35 @@ class PaymentSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = fields
+
+
+class RentInvoiceSerializer(serializers.ModelSerializer):
+    property_title = serializers.CharField(
+        source="booking.property.title",
+        read_only=True,
+    )
+
+    class Meta:
+        model = RentInvoice
+        fields = (
+            "id",
+            "booking",
+            "property_title",
+            "period_start",
+            "period_end",
+            "due_date",
+            "amount",
+            "status",
+            "paid_at",
+            "payment_method",
+            "offline_reference",
+        )
+        read_only_fields = fields
+
+
+class OfflineRentConfirmationSerializer(serializers.Serializer):
+    reference = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    notes = serializers.CharField(max_length=500, required=False, allow_blank=True)
 
 
 class RefundSerializer(serializers.ModelSerializer):

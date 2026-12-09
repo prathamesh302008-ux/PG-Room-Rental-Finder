@@ -1,21 +1,33 @@
 
 import os
+import secrets
 from pathlib import Path
 from decimal import Decimal, InvalidOperation
 from django.core.exceptions import ImproperlyConfigured
 
 import dj_database_url
+from dotenv import load_dotenv, set_key
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+environment_secret_key = os.environ.get("SECRET_KEY")
+debug_setting = os.environ.get("DEBUG")
+if debug_setting is None or debug_setting.strip().lower() == "true":
+    load_dotenv(BASE_DIR / ".env", override=False)
+
 DEBUG = os.environ.get("DEBUG", "True").lower() == "true"
 
 SECRET_KEY = os.environ.get("SECRET_KEY")
+if not DEBUG and not environment_secret_key:
+    raise ImproperlyConfigured("Set SECRET_KEY in the production environment.")
 if not SECRET_KEY:
-    if not DEBUG:
-        raise ImproperlyConfigured("Set SECRET_KEY in the production environment.")
-    SECRET_KEY = "django-insecure-local-development-only"
+    SECRET_KEY = secrets.token_urlsafe(50)
+    saved, _, _ = set_key(BASE_DIR / ".env", "SECRET_KEY", SECRET_KEY)
+    if not saved:
+        raise ImproperlyConfigured(
+            "Could not persist the generated development SECRET_KEY to .env."
+        )
 
 allowed_hosts_setting = os.environ.get("ALLOWED_HOSTS")
 if not DEBUG and not allowed_hosts_setting:
@@ -43,18 +55,31 @@ RAZORPAY_LIVE_PAYMENTS_ENABLED = (
 CLOUDINARY_CLOUD_NAME = os.environ.get("CLOUDINARY_CLOUD_NAME", "")
 CLOUDINARY_API_KEY = os.environ.get("CLOUDINARY_API_KEY", "")
 CLOUDINARY_API_SECRET = os.environ.get("CLOUDINARY_API_SECRET", "")
-TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
-TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
-TWILIO_FROM_NUMBER = os.environ.get("TWILIO_FROM_NUMBER", "")
 USE_CLOUDINARY_STORAGE = (
     os.environ.get("USE_CLOUDINARY_STORAGE", "False").lower() == "true"
 )
-
-if USE_CLOUDINARY_STORAGE and not all(
+CLOUDINARY_CREDENTIALS_CONFIGURED = all(
     (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET)
-):
-    raise ImproperlyConfigured(
-        "Set all Cloudinary credentials before enabling cloud media storage."
+)
+CLOUDINARY_STORAGE_ENABLED = (
+    USE_CLOUDINARY_STORAGE and CLOUDINARY_CREDENTIALS_CONFIGURED
+)
+CLOUDINARY_STORAGE_WARNING = ""
+
+if USE_CLOUDINARY_STORAGE and not CLOUDINARY_CREDENTIALS_CONFIGURED:
+    if DEBUG:
+        CLOUDINARY_STORAGE_WARNING = (
+            "Cloudinary credentials are incomplete. Property photos will use "
+            "local development storage until all CLOUDINARY_* values are set."
+        )
+    else:
+        raise ImproperlyConfigured(
+            "Set all Cloudinary credentials before enabling cloud media storage."
+        )
+elif DEBUG and not CLOUDINARY_STORAGE_ENABLED:
+    CLOUDINARY_STORAGE_WARNING = (
+        "Cloudinary storage is not enabled. Property photos are stored locally "
+        "for development."
     )
 
 INSTALLED_APPS = [
@@ -73,6 +98,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.tenants",
     "apps.owners",
+    "apps.rent",
     "apps.properties",
     "apps.bookings",
     "apps.payments",
@@ -90,6 +116,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "apps.accounts.middleware.EmailVerificationRequiredMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -105,7 +132,6 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                "core.context_processors.owner_registration_status",
             ],
         },
     },
@@ -125,6 +151,10 @@ if DATABASE_URL:
         )
     }
 else:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            "Set DATABASE_URL to a managed PostgreSQL database in production."
+        )
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
@@ -132,7 +162,18 @@ else:
         }
     }
 
+if not DEBUG and DATABASES["default"]["ENGINE"] not in {
+    "django.db.backends.postgresql",
+    "django.db.backends.postgresql_psycopg2",
+}:
+    raise ImproperlyConfigured(
+        "Production DATABASE_URL must use PostgreSQL."
+    )
+
 AUTH_USER_MODEL = "accounts.User"
+AUTHENTICATION_BACKENDS = [
+    "apps.accounts.backends.EmailOrUsernameBackend",
+]
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -176,18 +217,15 @@ STORAGES = {
     },
 }
 
-if all((CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET)):
+if CLOUDINARY_CREDENTIALS_CONFIGURED:
     CLOUDINARY_STORAGE = {
         "CLOUD_NAME": CLOUDINARY_CLOUD_NAME,
         "API_KEY": CLOUDINARY_API_KEY,
         "API_SECRET": CLOUDINARY_API_SECRET,
     }
 
-if USE_CLOUDINARY_STORAGE:
+if CLOUDINARY_CREDENTIALS_CONFIGURED:
     INSTALLED_APPS += ["cloudinary", "cloudinary_storage"]
-    STORAGES["default"] = {
-        "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
-    }
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -221,11 +259,7 @@ CSRF_COOKIE_SAMESITE = "Lax"
 
 EMAIL_BACKEND = os.environ.get(
     "EMAIL_BACKEND",
-    (
-        "django.core.mail.backends.console.EmailBackend"
-        if DEBUG
-        else "django.core.mail.backends.smtp.EmailBackend"
-    ),
+    "django.core.mail.backends.smtp.EmailBackend",
 )
 DEFAULT_FROM_EMAIL = os.environ.get(
     "DEFAULT_FROM_EMAIL",
@@ -253,7 +287,12 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 31536000
-    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = (
+        os.environ.get(
+            "SECURE_HSTS_INCLUDE_SUBDOMAINS",
+            "False",
+        ).lower() == "true"
+    )
     SECURE_HSTS_PRELOAD = (
         os.environ.get("SECURE_HSTS_PRELOAD", "False").lower() == "true"
     )

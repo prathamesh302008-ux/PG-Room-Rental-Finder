@@ -88,17 +88,20 @@ def my_bookings(request):
         bookings = Booking.objects.all().select_related(
             "tenant",
             "property"
-        )
+        ).prefetch_related("property__images")
 
     elif request.user.role == "TENANT":
         bookings = Booking.objects.filter(
             tenant=request.user
-        ).select_related("property")
+        ).select_related("property").prefetch_related("property__images")
 
     elif request.user.role == "OWNER":
         bookings = Booking.objects.filter(
             property__owner=request.user
-        ).select_related("tenant", "property")
+        ).select_related(
+            "tenant",
+            "property",
+        ).prefetch_related("property__images")
 
     else:
         messages.error(request, "Access denied.")
@@ -119,7 +122,7 @@ def booking_detail(request, pk):
             "tenant",
             "property",
             "property__owner"
-        ),
+        ).prefetch_related("property__images"),
         pk=pk
     )
 

@@ -8,7 +8,10 @@
 <section class="form-container">
     <h1>Edit Property</h1>
 
-    <form method="post">
+    {% if media_storage_warning %}
+        <p class="media-storage-notice" role="status">{{ media_storage_warning }}</p>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {{ form.as_p }}
         <h3>Choose property location</h3>
@@ -20,27 +23,50 @@
         {% else %}
             <p>Google Maps is not configured. You may enter latitude and longitude manually.</p>
         {% endif %}
+        <h2>Manage property photos</h2>
+        <p>Keep one main cover photo. Add, replace, remove, and reorder up to 10 photos.</p>
+        {{ image_form.as_p }}
+        {% include "properties/_photo_upload_preview.html" with existing_photo_count=property.images.count %}
+        <div class="property-photo-manager">
+            {% for image in property.images.all %}
+                <article class="property-photo-preview">
+                    <img
+                        src="{{ image.image.url }}"
+                        alt="{{ image.caption|default:property.title }}"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                    <label>
+                        <input
+                            type="radio"
+                            name="primary_image"
+                            value="{{ image.pk }}"
+                            {% if image == property.primary_image %}checked{% endif %}
+                        >
+                        Use as main cover
+                    </label>
+                    <label for="position-{{ image.pk }}">Photo order</label>
+                    <input
+                        id="position-{{ image.pk }}"
+                        type="number"
+                        name="position_{{ image.pk }}"
+                        min="0"
+                        max="7"
+                        value="{{ forloop.counter0 }}"
+                        required
+                    >
+                    <label>
+                        <input type="checkbox" name="remove_image" value="{{ image.pk }}">
+                        Remove photo
+                    </label>
+                    <a href="{% url 'properties:edit_image' property.pk image.pk %}">Replace photo or edit its caption</a>
+                </article>
+            {% empty %}
+                <p>No photos yet. Upload a photo and select it as the cover.</p>
+            {% endfor %}
+        </div>
         <button type="submit">Update Property</button>
     </form>
-
-    <a href="{% url 'properties:upload_image' property.id %}">
-        Upload Property Images
-    </a>
-    <h2>Property photos</h2>
-    {% for image in property.images.all %}
-        <article class="booking-card">
-            <img src="{{ image.image.url }}" alt="{{ image.caption|default:property.title }}">
-            <p>{% if image.is_primary %}Primary photo{% else %}Property photo{% endif %}</p>
-            <p>{{ image.caption }}</p>
-            <a href="{% url 'properties:edit_image' property.pk image.pk %}">Replace or edit</a>
-            <form method="post" action="{% url 'properties:delete_image' property.pk image.pk %}">
-                {% csrf_token %}
-                <button type="submit">Delete photo</button>
-            </form>
-        </article>
-    {% empty %}
-        <p>No photos uploaded yet.</p>
-    {% endfor %}
 </section>
 {% if maps_api_key %}
 <script src="{% static 'js/property_location_picker.js' %}" defer></script>

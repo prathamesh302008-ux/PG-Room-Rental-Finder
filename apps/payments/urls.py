@@ -12,6 +12,11 @@ urlpatterns = [
         name="request_refund",
     ),
     path(
+        "staff/payments/<int:payment_id>/refund/",
+        views.request_payment_refund,
+        name="request_payment_refund",
+    ),
+    path(
         "staff/refunds/<int:refund_id>/retry/",
         views.retry_refund,
         name="retry_refund",
@@ -26,6 +31,11 @@ urlpatterns = [
         "extension/<int:extension_id>/pay/",
         views.initiate_extension_payment,
         name="extension_initiate",
+    ),
+    path(
+        "rent/<int:invoice_id>/pay/",
+        views.initiate_rent_payment,
+        name="rent_initiate",
     ),
     path(
         "subscription/<int:subscription_id>/pay/",

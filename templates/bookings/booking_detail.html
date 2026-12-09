@@ -5,6 +5,7 @@
 
 {% block content %}
 <section class="page-container">
+    {% include "properties/_photo_cover.html" with photo=booking.property.primary_image alt_text=booking.property.title %}
     <h1>Booking #{{ booking.id }}</h1>
 
     <p>Property: {{ booking.property.title }}</p>
@@ -14,7 +15,11 @@
     <p>Monthly Rent: ₹{{ booking.monthly_rent }}</p>
     <p>Total Rent: ₹{{ booking.total_rent }}</p>
     <p>Booking Token: ₹{{ booking.token_amount }}</p>
-    <p>Remaining rent payable directly to the property owner: ₹{{ booking.remaining_rent }}</p>
+    <p>Monthly rent of ₹{{ booking.monthly_rent }} is invoiced separately from the booking token.
+        {% if request.user == booking.tenant %}
+            View and settle each period on your <a href="{% url 'rent:customer' %}">Monthly Rent Invoices</a> page.
+        {% endif %}
+    </p>
     <p>Status: {{ booking.get_status_display }}</p>
     <p>Payment Status: {{ booking.get_payment_status_display }}</p>
     {% if can_complete_booking %}

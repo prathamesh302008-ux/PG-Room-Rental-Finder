@@ -1,16 +1,18 @@
 
 {% extends "base.html" %}
 
-{% block title %}Booking Token Payment{% endblock %}
+{% block title %}Payment{% endblock %}
 
 {% block content %}
 <section class="form-container">
-    <h1>{% if payment.payment_type == "BOOKING_EXTENSION" %}Stay Extension Payment{% elif payment.payment_type == "PREMIUM_SUBSCRIPTION" %}Premium Listing Payment{% else %}Booking Token Payment{% endif %}</h1>
+    <h1>{% if payment.payment_type == "BOOKING_EXTENSION" %}Stay Extension Payment{% elif payment.payment_type == "PREMIUM_SUBSCRIPTION" %}Premium Listing Payment{% elif payment.payment_type == "MONTHLY_RENT" %}Monthly Rent Payment{% else %}Booking Token Payment{% endif %}</h1>
 
     {% if booking %}
         <p>Booking: #{{ booking.id }}</p>
     {% elif payment.subscription_id %}
         <p>Premium plan: {{ payment.subscription.plan.name }}</p>
+    {% elif payment.rent_invoice_id %}
+        <p>Rent period: {{ payment.rent_invoice.period_start }} – {{ payment.rent_invoice.period_end }}</p>
     {% endif %}
     <p>Amount: ₹{{ payment.amount }}</p>
 
@@ -19,6 +21,8 @@
             <p>Your stay extension is confirmed only after Razorpay reports a captured payment and the server verifies the transaction.</p>
         {% elif payment.payment_type == "PREMIUM_SUBSCRIPTION" %}
             <p>Your listing plan activates only after Razorpay reports a captured payment and the server verifies the transaction.</p>
+        {% elif payment.payment_type == "MONTHLY_RENT" %}
+            <p>This payment settles only the displayed monthly rent invoice. No automatic or recurring charge will be made.</p>
         {% else %}
             <p>Your booking is confirmed only after Razorpay reports a captured payment and the server verifies the transaction.</p>
         {% endif %}
@@ -30,6 +34,8 @@
                 Pay extension rent
             {% elif payment.payment_type == "PREMIUM_SUBSCRIPTION" %}
                 Pay listing plan
+            {% elif payment.payment_type == "MONTHLY_RENT" %}
+                Pay monthly rent
             {% else %}
                 Pay booking token
             {% endif %}
@@ -88,6 +94,8 @@
                 This extension remains unconfirmed until a verified payment completes.
             {% elif payment.payment_type == "PREMIUM_SUBSCRIPTION" %}
                 This listing plan remains inactive until a verified payment completes.
+            {% elif payment.payment_type == "MONTHLY_RENT" %}
+                This invoice remains unpaid until payment is verified or the Owner confirms an offline payment.
             {% else %}
                 This booking remains unconfirmed until a verified payment completes.
             {% endif %}

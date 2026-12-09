@@ -1,20 +1,26 @@
 
 {% extends "base.html" %}
 
-{% block title %}Login{% endblock %}
+{% block title %}{% if admin_login %}Admin Login{% else %}Login{% endif %}{% endblock %}
 
 {% block content %}
 <section class="form-container">
-    <h1>Login</h1>
+    <h1>{% if admin_login %}Admin Login{% else %}Login{% endif %}</h1>
 
     <form method="post">
         {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
         {{ form.as_p }}
-        <button type="submit">Login</button>
+        <p class="form-help">
+            <a href="{% url 'accounts:password_reset_request' %}">Forgot Password?</a>
+        </p>
+        <button type="submit">Continue</button>
     </form>
 
-    <p>Don't have an account?
-        <a href="{% url 'accounts:register' %}">Register</a>
-    </p>
+    {% if not admin_login %}
+        <p>Don't have an account?
+            <a href="{% url 'accounts:register' %}">Register as a Customer</a>
+        </p>
+    {% endif %}
 </section>
 {% endblock %}

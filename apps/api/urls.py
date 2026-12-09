@@ -9,6 +9,11 @@ router = DefaultRouter()
 router.register("properties", views.PropertyViewSet, basename="api-properties")
 router.register("bookings", views.BookingViewSet, basename="api-bookings")
 router.register("payments", views.PaymentViewSet, basename="api-payments")
+router.register(
+    "rent-invoices",
+    views.RentInvoiceViewSet,
+    basename="api-rent-invoices",
+)
 router.register("refunds", views.RefundViewSet, basename="api-refunds")
 router.register("reviews", views.ReviewViewSet, basename="api-reviews")
 router.register("favourites", views.FavoriteViewSet, basename="api-favourites")
@@ -21,6 +26,16 @@ router.register(
 urlpatterns = [
     path("auth/register/", views.RegistrationView.as_view(), name="register"),
     path("auth/login/", views.LoginView.as_view(), name="login"),
+    path(
+        "auth/login/verify/",
+        views.LoginOTPConfirmView.as_view(),
+        name="login-otp-confirm",
+    ),
+    path(
+        "auth/login/resend/",
+        views.LoginOTPResendView.as_view(),
+        name="login-otp-resend",
+    ),
     path("auth/logout/", views.LogoutView.as_view(), name="logout"),
     path("auth/profile/", views.ProfileView.as_view(), name="profile"),
     path(
@@ -29,14 +44,9 @@ urlpatterns = [
         name="email-verification",
     ),
     path(
-        "auth/verification/phone/",
-        views.PhoneVerificationRequestView.as_view(),
-        name="phone-verification",
-    ),
-    path(
-        "auth/verification/phone/confirm/",
-        views.PhoneVerificationConfirmView.as_view(),
-        name="phone-verification-confirm",
+        "auth/verification/email/confirm/",
+        views.EmailVerificationConfirmView.as_view(),
+        name="email-verification-confirm",
     ),
     path(
         "properties/categories/",

@@ -6,10 +6,14 @@
 <section class="form-container">
     <h1>Replace or Edit Photo</h1>
     <p>{{ property.title }}</p>
-    <img src="{{ image.image.url }}" alt="{{ image.caption|default:property.title }}">
+    {% if media_storage_warning %}
+        <p class="media-storage-notice" role="status">{{ media_storage_warning }}</p>
+    {% endif %}
+    <img class="property-image-edit-preview" src="{{ image.image.url }}" alt="{{ image.caption|default:property.title }}">
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {{ form.as_p }}
+        <p>Replacement must be a JPG, JPEG, PNG, or WEBP image up to 5 MB.</p>
         <button type="submit">Save Photo</button>
     </form>
 </section>

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Verify Your Email{% endblock %}
+
+{% block content %}
+<section class="form-container verification-card">
+    <p class="eyebrow">{% if is_email_change %}EMAIL CHANGE{% else %}ACCOUNT SECURITY{% endif %}</p>
+    <h1>{% if is_email_change %}Confirm your new email{% else %}Verify your email address{% endif %}</h1>
+    <p>
+        Enter the 6-digit code sent to <strong>{{ verification_email }}</strong>.
+        The code expires in five minutes and can only be used once.
+    </p>
+    <p id="otp-expiry" role="status" data-seconds="{{ otp_expires_in }}">
+        {% if otp_expires_in %}Code expires in <span>{{ otp_expires_in }}</span> seconds.{% else %}Request a new code to continue.{% endif %}
+    </p>
+    <form method="post" action="{% url 'accounts:verify_email' %}" class="otp-form">
+        {% csrf_token %}
+        <label for="{{ email_otp_form.code.id_for_label }}">6-digit verification code</label>
+        {{ email_otp_form.code }}
+        {{ email_otp_form.code.errors }}
+        <button type="submit">Verify email</button>
+    </form>
+    {% if not is_email_change %}
+        <p>You need a verified email before you can use protected customer features or manage property listings.</p>
+    {% endif %}
+    <form method="post" action="{% url 'accounts:resend_email_verification' %}" id="resend-otp-form">
+        {% csrf_token %}
+        <button type="submit" id="resend-otp-button" data-seconds="{{ resend_cooldown }}">
+            Resend code{% if resend_cooldown %} in <span>{{ resend_cooldown }}</span> seconds{% endif %}
+        </button>
+    </form>
+</section>
+<script>
+(() => {
+    const expiry = document.getElementById("otp-expiry");
+    const resend = document.getElementById("resend-otp-button");
+    const countdown = (element, seconds, expiredText, activeText) => {
+        let remaining = Number(seconds) || 0;
+        const update = () => {
+            if (remaining <= 0) {
+                element.textContent = expiredText;
+                if (element === resend) element.disabled = false;
+                return;
+            }
+            const span = element.querySelector("span");
+            if (span) span.textContent = remaining;
+            remaining -= 1;
+            window.setTimeout(update, 1000);
+        };
+        if (element === resend && remaining > 0) resend.disabled = true;
+        if (element === expiry && remaining <= 0) element.textContent = expiredText;
+        else update();
+        if (element === resend && remaining > 0) {
+            element.dataset.activeText = activeText;
+        }
+    };
+    countdown(expiry, expiry.dataset.seconds, "The verification code has expired.", "");
+    countdown(resend, resend.dataset.seconds, "Resend code", "");
+})();
+</script>
+{% endblock %}

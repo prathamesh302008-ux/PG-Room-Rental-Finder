@@ -10,7 +10,10 @@
     {% for payment in payments %}
         <article class="booking-card">
             <p>Payment #{{ payment.id }}</p>
-            {% if payment.booking_id %}
+            {% if payment.rent_invoice_id %}
+                <p>Monthly rent: {{ payment.rent_invoice.booking.property.title }}</p>
+                <p>Rent period: {{ payment.rent_invoice.period_start }} – {{ payment.rent_invoice.period_end }}</p>
+            {% elif payment.booking_id %}
                 <p>Property: {{ payment.booking.property.title }}</p>
             {% elif payment.extension_id %}
                 <p>Extension: {{ payment.extension.booking.property.title }}</p>

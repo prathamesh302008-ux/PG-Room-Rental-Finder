@@ -23,6 +23,22 @@ class Command(BaseCommand):
             return
 
         with connection.cursor() as cursor:
+            columns = {
+                column.name
+                for column in connection.introspection.get_table_description(
+                    cursor,
+                    "properties_property",
+                )
+            }
+        required_columns = {"id", "owner_id", "status", "is_approved"}
+        if not required_columns.issubset(columns):
+            self.stdout.write(
+                "The properties_property table does not match the legacy schema; "
+                "it was left untouched."
+            )
+            return
+
+        with connection.cursor() as cursor:
             cursor.execute(
                 "SELECT id, owner_id, status, is_approved "
                 "FROM properties_property ORDER BY id"

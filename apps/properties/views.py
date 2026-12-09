@@ -1,13 +1,12 @@
 
 import uuid
-import math
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q
-from django.db.models import Avg, Count
+from django.db import transaction
+from django.db.models import Avg, Count, Q
 from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
@@ -16,6 +15,7 @@ from django.views.decorators.http import require_POST
 
 from .models import Favorite, Property, PropertyImage
 from .forms import (
+    MAX_PROPERTY_IMAGES,
     PropertyForm,
     PropertyImageForm,
     PropertyImagesForm,
@@ -27,6 +27,16 @@ def property_list(request):
         approval_status="APPROVED",
         is_available=True,
         available_beds__gt=0
+    ).annotate(
+        review_average=Avg(
+            "reviews__rating",
+            filter=Q(reviews__is_approved=True),
+        ),
+        review_count=Count(
+            "reviews",
+            filter=Q(reviews__is_approved=True),
+            distinct=True,
+        ),
     ).prefetch_related("images")
 
     city = request.GET.get("city", "").strip()
@@ -46,6 +56,7 @@ def property_list(request):
         properties = properties.filter(
             Q(address__icontains=location)
             | Q(city__icontains=location)
+            | Q(district__icontains=location)
             | Q(pincode__icontains=location)
         )
 
@@ -102,38 +113,6 @@ def property_list(request):
     for facility in selected_facilities:
         properties = properties.filter(**{facility_fields[facility]: True})
 
-    near_lat = request.GET.get("near_lat", "").strip()
-    near_lng = request.GET.get("near_lng", "").strip()
-    radius = request.GET.get("radius_km", "10").strip()
-    if near_lat or near_lng:
-        try:
-            latitude = float(near_lat)
-            longitude = float(near_lng)
-            radius_km = float(radius)
-            if not (
-                15.5 <= latitude <= 22.2
-                and 72.5 <= longitude <= 80.9
-                and 1 <= radius_km <= 100
-            ):
-                raise ValueError
-        except ValueError:
-            messages.warning(
-                request,
-                "Choose a valid Maharashtra map location and radius (1–100 km).",
-            )
-        else:
-            latitude_delta = radius_km / 111
-            longitude_delta = radius_km / max(
-                111 * abs(math.cos(math.radians(latitude))),
-                1,
-            )
-            properties = properties.filter(
-                latitude__gte=latitude - latitude_delta,
-                latitude__lte=latitude + latitude_delta,
-                longitude__gte=longitude - longitude_delta,
-                longitude__lte=longitude + longitude_delta,
-            )
-
     if sort == "rent_asc":
         properties = properties.order_by("monthly_rent", "-created_at")
     elif sort == "rent_desc":
@@ -184,6 +163,8 @@ def property_detail(request, slug):
         Property.objects.prefetch_related("images"),
         slug=slug,
         approval_status="APPROVED",
+        is_available=True,
+        available_beds__gt=0,
     )
 
     from apps.reviews.models import Review
@@ -201,7 +182,7 @@ def property_detail(request, slug):
         is_available=True,
         available_beds__gt=0,
         city=property_obj.city,
-    ).exclude(pk=property_obj.pk)[:4]
+    ).exclude(pk=property_obj.pk).prefetch_related("images")[:4]
 
     return render(
         request,
@@ -237,6 +218,8 @@ def favorite_list(request):
     favorites = Favorite.objects.filter(
         user=request.user,
         property__approval_status="APPROVED",
+        property__is_available=True,
+        property__available_beds__gt=0,
     ).select_related("property").prefetch_related("property__images")
     return render(request, "properties/favorites.html", {"favorites": favorites})
 
@@ -252,6 +235,8 @@ def toggle_favorite(request, property_id):
         Property,
         pk=property_id,
         approval_status="APPROVED",
+        is_available=True,
+        available_beds__gt=0,
     )
     favorite, created = Favorite.objects.get_or_create(
         user=request.user,
@@ -267,74 +252,78 @@ def toggle_favorite(request, property_id):
 
 @login_required
 def add_property(request):
-
     if request.user.role != "OWNER":
-        messages.error(
-            request,
-            "Only property owners can add properties."
-        )
+        messages.error(request, "Only property owners can add properties.")
         return redirect("properties:list")
 
+    if not request.user.is_email_verified:
+        messages.info(request, "Verify your email before submitting a property.")
+        return redirect("accounts:verification_pending")
+
     if not hasattr(request.user, "owner_profile"):
-        messages.error(
-            request,
-            "Please complete your owner profile first."
-        )
+        messages.error(request, "Please complete your owner profile first.")
         return redirect("owners:profile")
 
     if not request.user.owner_profile.is_verified:
-        messages.error(
-            request,
-            "Your owner account is not verified yet."
-        )
+        messages.error(request, "Your owner account is not verified yet.")
         return redirect("owners:dashboard")
 
     if request.method == "POST":
-
         form = PropertyForm(request.POST)
+        image_form = PropertyImagesForm(request.POST, request.FILES)
 
-        image_form = PropertyImagesForm(
-            request.POST,
-            request.FILES
-        )
-
-        if form.is_valid() and image_form.is_valid():
-
-            property_obj = form.save(commit=False)
-
-            property_obj.owner = request.user
-
-            base_slug = slugify(property_obj.title) or "property"
-
-            property_obj.slug = (
-                f"{base_slug}-{uuid.uuid4().hex[:8]}"
-            )
-
-            property_obj.approval_status = "PENDING"
-
-            property_obj.save()
-
-            images = image_form.cleaned_data.get("images", [])
-
-            for index, uploaded_image in enumerate(images):
-
-                PropertyImage.objects.create(
-                    property=property_obj,
-                    image=uploaded_image,
-                    is_primary=(index == 0),
-                    position=index,
+        form_valid = form.is_valid()
+        image_form_valid = image_form.is_valid()
+        if form_valid and image_form_valid:
+            images = image_form.cleaned_data["images"]
+            if not images:
+                image_form.add_error(
+                    "images",
+                    "Upload a main cover photo before submitting the listing.",
                 )
+            else:
+                primary_value = request.POST.get("primary_image", "new-0")
+                if not primary_value.startswith("new-"):
+                    image_form.add_error(
+                        None,
+                        "Choose one of the new photos as the main cover.",
+                    )
+                else:
+                    try:
+                        primary_index = int(primary_value[4:])
+                    except ValueError:
+                        primary_index = -1
+                    if not 0 <= primary_index < len(images):
+                        image_form.add_error(
+                            None,
+                            "Choose a valid photo for the main cover.",
+                        )
 
-            messages.success(
-                request,
-                "Property submitted successfully. "
-                "Waiting for admin approval."
-            )
+                if not image_form.errors:
+                    with transaction.atomic():
+                        property_obj = form.save(commit=False)
+                        property_obj.owner = request.user
+                        base_slug = slugify(property_obj.title) or "property"
+                        property_obj.slug = (
+                            f"{base_slug}-{uuid.uuid4().hex[:8]}"
+                        )
+                        property_obj.approval_status = "PENDING"
+                        property_obj.save()
 
-            return redirect("owners:dashboard")
+                        for index, uploaded_image in enumerate(images):
+                            PropertyImage.objects.create(
+                                property=property_obj,
+                                image=uploaded_image,
+                                is_primary=(index == primary_index),
+                                position=index,
+                            )
 
+                    messages.success(
+                        request,
+                        "Property and cover photo submitted. Waiting for admin approval.",
+                    )
+                    return redirect("owners:dashboard")
     else:
-
         form = PropertyForm()
         image_form = PropertyImagesForm()
 
@@ -345,55 +334,195 @@ def add_property(request):
             "form": form,
             "image_form": image_form,
             "maps_api_key": settings.GOOGLE_MAPS_API_KEY,
+            "media_storage_warning": settings.CLOUDINARY_STORAGE_WARNING,
         }
     )
 
 
 @login_required
 def edit_property(request, pk):
-
     property_obj = get_object_or_404(
         Property,
         pk=pk,
         owner=request.user
     )
-
     if request.user.role != "OWNER":
         return redirect("properties:list")
 
     if request.method == "POST":
-
-        form = PropertyForm(
-            request.POST,
-            instance=property_obj
-        )
-
-        if form.is_valid():
-
-            updated_property = form.save(commit=False)
-
-            updated_property.approval_status = "PENDING"
-
-            updated_property.save()
-
-            messages.success(
-                request,
-                "Property updated and sent for re-approval."
+        with transaction.atomic():
+            property_obj = get_object_or_404(
+                Property.objects.select_for_update(),
+                pk=pk,
+                owner=request.user,
             )
+            form = PropertyForm(request.POST, instance=property_obj)
+            image_form = PropertyImagesForm(
+                request.POST,
+                request.FILES,
+            )
+            form_valid = form.is_valid()
+            image_form_valid = image_form.is_valid()
+            if form_valid and image_form_valid:
+                images = list(
+                    property_obj.images.select_for_update().all()
+                )
+                image_ids = {image.pk for image in images}
+                try:
+                    delete_ids = {
+                        int(value)
+                        for value in request.POST.getlist("remove_image")
+                    }
+                except ValueError:
+                    delete_ids = set()
+                    image_form.add_error(
+                        None,
+                        "The selected photo removal request is invalid.",
+                    )
 
-            return redirect("owners:dashboard")
+                if delete_ids - image_ids:
+                    image_form.add_error(
+                        None,
+                        "A selected photo does not belong to this property.",
+                    )
 
+                remaining = [
+                    image for image in images if image.pk not in delete_ids
+                ]
+                new_images = image_form.cleaned_data["images"]
+                if len(remaining) + len(new_images) > MAX_PROPERTY_IMAGES:
+                    image_form.add_error(
+                        "images",
+                        f"A property can have no more than {MAX_PROPERTY_IMAGES} photos.",
+                    )
+                if not remaining and not new_images:
+                    image_form.add_error(
+                        "images",
+                        "Keep or upload a main cover photo.",
+                    )
+
+                positions = {}
+                for index, image in enumerate(images):
+                    if image.pk in delete_ids:
+                        continue
+                    raw_position = request.POST.get(
+                        f"position_{image.pk}",
+                        str(index),
+                    )
+                    try:
+                        position = int(raw_position)
+                    except ValueError:
+                        image_form.add_error(
+                            None,
+                            "Photo order must use whole numbers.",
+                        )
+                        continue
+                    if position < 0 or position >= MAX_PROPERTY_IMAGES:
+                        image_form.add_error(
+                            None,
+                            f"Photo order must be between 0 and {MAX_PROPERTY_IMAGES - 1}.",
+                        )
+                    positions[image.pk] = position
+                if len(set(positions.values())) != len(positions):
+                    image_form.add_error(
+                        None,
+                        "Each retained photo must have a different order number.",
+                    )
+
+                primary_value = request.POST.get("primary_image", "")
+                primary_existing_id = None
+                primary_new_index = None
+                if primary_value.startswith("new-"):
+                    try:
+                        primary_new_index = int(primary_value[4:])
+                    except ValueError:
+                        primary_new_index = -1
+                    if not 0 <= primary_new_index < len(new_images):
+                        image_form.add_error(
+                            None,
+                            "Choose a valid photo for the cover.",
+                        )
+                elif primary_value:
+                    try:
+                        primary_existing_id = int(primary_value)
+                    except ValueError:
+                        primary_existing_id = -1
+                    if (
+                        primary_existing_id not in image_ids
+                        or primary_existing_id in delete_ids
+                    ):
+                        image_form.add_error(
+                            None,
+                            "The cover photo must be one of the retained photos.",
+                        )
+                elif remaining:
+                    current_primary = next(
+                        (image for image in remaining if image.is_primary),
+                        remaining[0],
+                    )
+                    primary_existing_id = current_primary.pk
+                else:
+                    primary_new_index = 0
+
+                if not image_form.errors:
+                    updated_property = form.save(commit=False)
+                    updated_property.approval_status = "PENDING"
+                    updated_property.save()
+
+                    for image in images:
+                        if image.pk in delete_ids:
+                            stored_name = image.image.name
+                            storage = image.image.storage
+                            image.delete()
+                            transaction.on_commit(
+                                lambda storage=storage, name=stored_name: (
+                                    storage.delete(name)
+                                )
+                            )
+
+                    remaining.sort(
+                        key=lambda image: (
+                            positions[image.pk],
+                            image.position,
+                            image.pk,
+                        )
+                    )
+                    property_obj.images.update(is_primary=False)
+                    for index, image in enumerate(remaining):
+                        image.position = index
+                        image.is_primary = (
+                            image.pk == primary_existing_id
+                        )
+                        image.save(
+                            update_fields=["position", "is_primary"]
+                        )
+
+                    for index, uploaded_image in enumerate(new_images):
+                        PropertyImage.objects.create(
+                            property=property_obj,
+                            image=uploaded_image,
+                            is_primary=(index == primary_new_index),
+                            position=len(remaining) + index,
+                        )
+
+                    messages.success(
+                        request,
+                        "Property photos saved and listing sent for re-approval.",
+                    )
+                    return redirect("owners:dashboard")
     else:
-
         form = PropertyForm(instance=property_obj)
+        image_form = PropertyImagesForm()
 
     return render(
         request,
         "properties/edit_property.html",
         {
             "form": form,
+            "image_form": image_form,
             "property": property_obj,
             "maps_api_key": settings.GOOGLE_MAPS_API_KEY,
+            "media_storage_warning": settings.CLOUDINARY_STORAGE_WARNING,
         }
     )
 
@@ -438,41 +567,44 @@ def upload_property_image(request, pk):
         return redirect("properties:list")
 
     if request.method == "POST":
-
         form = PropertyImageForm(
             request.POST,
             request.FILES
         )
 
         if form.is_valid():
-            if PropertyImage.objects.filter(
-                property=property_obj
-            ).count() >= 8:
-                form.add_error(
-                    "image",
-                    "A property can have no more than 8 photos.",
+            with transaction.atomic():
+                property_obj = Property.objects.select_for_update().get(
+                    pk=property_obj.pk,
+                    owner=request.user,
                 )
-            else:
-                image = form.save(commit=False)
-                image.property = property_obj
-                image.position = (
-                    PropertyImage.objects.filter(property=property_obj).count()
-                )
-                if image.is_primary:
-                    PropertyImage.objects.filter(
-                        property=property_obj,
-                        is_primary=True,
-                    ).update(is_primary=False)
-                image.save()
-
-                messages.success(
-                    request,
-                    "Property image uploaded successfully."
-                )
-                return redirect("properties:edit", pk=pk)
+                existing_images = property_obj.images.select_for_update()
+                if existing_images.count() >= MAX_PROPERTY_IMAGES:
+                    form.add_error(
+                        "image",
+                        f"A property can have no more than {MAX_PROPERTY_IMAGES} photos.",
+                    )
+                else:
+                    image = form.save(commit=False)
+                    image.property = property_obj
+                    image.position = existing_images.count()
+                    make_primary = (
+                        form.cleaned_data["is_primary"]
+                        or not existing_images.filter(is_primary=True).exists()
+                    )
+                    if make_primary:
+                        existing_images.update(is_primary=False)
+                    image.is_primary = make_primary
+                    image.save()
+                    property_obj.approval_status = "PENDING"
+                    property_obj.save(update_fields=["approval_status", "updated_at"])
+                    messages.success(
+                        request,
+                        "Property photo uploaded. The listing is waiting for admin review.",
+                    )
+                    return redirect("properties:edit", pk=pk)
 
     else:
-
         form = PropertyImageForm()
 
     return render(
@@ -480,7 +612,8 @@ def upload_property_image(request, pk):
         "properties/upload_image.html",
         {
             "form": form,
-            "property": property_obj
+            "property": property_obj,
+            "media_storage_warning": settings.CLOUDINARY_STORAGE_WARNING,
         }
     )
 
@@ -501,30 +634,71 @@ def edit_property_image(request, pk, image_id):
         messages.error(request, "Only property owners can manage images.")
         return redirect("properties:list")
     if request.method == "POST":
-        form = PropertyImageForm(
-            request.POST,
-            request.FILES,
-            instance=image,
-        )
-        if form.is_valid():
+        with transaction.atomic():
+            property_obj = Property.objects.select_for_update().get(
+                pk=property_obj.pk,
+                owner=request.user,
+            )
+            image = get_object_or_404(
+                PropertyImage.objects.select_for_update(),
+                pk=image_id,
+                property=property_obj,
+            )
+            was_primary = image.is_primary
             old_image_name = image.image.name
-            updated_image = form.save(commit=False)
-            if updated_image.is_primary:
-                PropertyImage.objects.filter(
-                    property=property_obj,
-                    is_primary=True,
-                ).exclude(pk=image.pk).update(is_primary=False)
-            updated_image.save()
-            if old_image_name != updated_image.image.name:
-                image.image.storage.delete(old_image_name)
-            messages.success(request, "Property photo updated.")
-            return redirect("properties:edit", pk=property_obj.pk)
+            form = PropertyImageForm(
+                request.POST,
+                request.FILES,
+                instance=image,
+            )
+            if form.is_valid():
+                updated_image = form.save(commit=False)
+                make_primary = form.cleaned_data["is_primary"]
+                if make_primary:
+                    property_obj.images.update(is_primary=False)
+                updated_image.is_primary = make_primary
+                updated_image.save()
+                property_obj.approval_status = "PENDING"
+                property_obj.save(update_fields=["approval_status", "updated_at"])
+
+                if (
+                    was_primary
+                    and not make_primary
+                    and not property_obj.images.filter(is_primary=True).exists()
+                ):
+                    replacement = property_obj.images.exclude(
+                        pk=image.pk
+                    ).order_by("position", "uploaded_at").first()
+                    if replacement:
+                        replacement.is_primary = True
+                        replacement.save(update_fields=["is_primary"])
+                    else:
+                        image.is_primary = True
+                        image.save(update_fields=["is_primary"])
+
+                if old_image_name != updated_image.image.name:
+                    storage = image.image.storage
+                    transaction.on_commit(
+                        lambda storage=storage, name=old_image_name: (
+                            storage.delete(name)
+                        )
+                    )
+                messages.success(
+                    request,
+                    "Property photo updated. The listing is waiting for admin review.",
+                )
+                return redirect("properties:edit", pk=property_obj.pk)
     else:
         form = PropertyImageForm(instance=image)
     return render(
         request,
         "properties/edit_image.html",
-        {"property": property_obj, "image": image, "form": form},
+        {
+            "property": property_obj,
+            "image": image,
+            "form": form,
+            "media_storage_warning": settings.CLOUDINARY_STORAGE_WARNING,
+        },
     )
 
 
@@ -545,13 +719,42 @@ def delete_property_image(request, pk, image_id):
     if request.user.role != "OWNER":
         messages.error(request, "Only property owners can manage images.")
         return redirect("properties:list")
-    was_primary = image.is_primary
-    image.image.delete(save=False)
-    image.delete()
-    if was_primary:
-        replacement = property_obj.images.order_by("position", "uploaded_at").first()
-        if replacement:
-            replacement.is_primary = True
-            replacement.save(update_fields=["is_primary"])
-    messages.success(request, "Property photo deleted.")
+    with transaction.atomic():
+        property_obj = Property.objects.select_for_update().get(
+            pk=property_obj.pk,
+            owner=request.user,
+        )
+        image = get_object_or_404(
+            PropertyImage.objects.select_for_update(),
+            pk=image_id,
+            property=property_obj,
+        )
+        if property_obj.images.count() <= 1:
+            messages.error(
+                request,
+                "A property must keep at least one main cover photo.",
+            )
+            return redirect("properties:edit", pk=property_obj.pk)
+
+        was_primary = image.is_primary
+        stored_name = image.image.name
+        storage = image.image.storage
+        image.delete()
+        if was_primary:
+            replacement = property_obj.images.order_by(
+                "position",
+                "uploaded_at",
+            ).first()
+            if replacement:
+                replacement.is_primary = True
+                replacement.save(update_fields=["is_primary"])
+        property_obj.approval_status = "PENDING"
+        property_obj.save(update_fields=["approval_status", "updated_at"])
+        transaction.on_commit(
+            lambda storage=storage, name=stored_name: storage.delete(name)
+        )
+    messages.success(
+        request,
+        "Property photo deleted. The listing is waiting for admin review.",
+    )
     return redirect("properties:edit", pk=property_obj.pk)

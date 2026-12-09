@@ -17,6 +17,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from apps.bookings.models import Booking, BookingExtension
+from apps.rent.models import RentInvoice
 from apps.subscriptions.models import OwnerSubscription
 
 from .gateway import PaymentGatewayError, create_order, fetch_payment
@@ -37,6 +38,8 @@ logger = logging.getLogger(__name__)
 
 
 def _payment_destination(payment):
+    if payment.rent_invoice_id:
+        return "rent:customer", {}
     if payment.booking_id:
         return "bookings:detail", {"pk": payment.booking_id}
     return "subscriptions:my_subscription", {}
@@ -130,6 +133,7 @@ def payment_history(request):
         "booking__property",
         "extension__booking__property",
         "subscription__plan",
+        "rent_invoice",
     ).prefetch_related("refunds")
     return render(
         request,
@@ -170,6 +174,61 @@ def request_booking_refund(request, booking_id):
         request,
         "payments/refund_request.html",
         {"booking": booking, "form": form},
+    )
+
+
+@user_passes_test(lambda user: user.is_staff)
+def request_payment_refund(request, payment_id):
+    payment = get_object_or_404(
+        Payment.objects.select_related("booking", "rent_invoice"),
+        pk=payment_id,
+        status__in=["SUCCESS", "REFUNDED"],
+    )
+    if not payment.booking_id or not payment.gateway_payment_id:
+        messages.error(
+            request,
+            "A verified captured booking payment is required for a refund.",
+        )
+        return redirect("rent:admin")
+
+    if request.method == "POST":
+        form = AdminRefundForm(request.POST)
+        if form.is_valid():
+            try:
+                refund, created = create_refund_request(
+                    payment.booking,
+                    form.cleaned_data["amount"],
+                    form.cleaned_data["reason"],
+                    f"admin-payment-{payment.pk}-{form.cleaned_data['request_token']}",
+                    original_payment=payment,
+                )
+            except ValueError as error:
+                form.add_error("amount", str(error))
+            else:
+                if created or refund.status == "FAILED":
+                    refund = submit_refund(refund.pk)
+                messages.info(
+                    request,
+                    f"Refund request is {refund.get_status_display().lower()}.",
+                )
+                if payment.rent_invoice_id:
+                    return redirect("rent:admin")
+                return redirect("bookings:detail", pk=payment.booking_id)
+    else:
+        form = AdminRefundForm(
+            initial={
+                "amount": payment.amount,
+                "request_token": uuid.uuid4(),
+            }
+        )
+    return render(
+        request,
+        "payments/refund_request.html",
+        {
+            "booking": payment.booking,
+            "payment": payment,
+            "form": form,
+        },
     )
 
 
@@ -248,6 +307,25 @@ def initiate_extension_payment(request, extension_id):
             },
         )
         return _render_checkout(request, payment)
+
+
+@login_required
+@require_POST
+def initiate_rent_payment(request, invoice_id):
+    if request.user.role != "TENANT":
+        messages.error(request, "Only Customers can pay monthly rent.")
+        return redirect("accounts:dashboard")
+    get_object_or_404(
+        RentInvoice,
+        pk=invoice_id,
+        booking__tenant=request.user,
+        status="UNPAID",
+    )
+    messages.info(
+        request,
+        "Monthly rent must be paid offline to the Owner at the property.",
+    )
+    return redirect("rent:customer")
 
 
 @login_required

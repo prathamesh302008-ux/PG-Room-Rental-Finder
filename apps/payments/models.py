@@ -10,6 +10,7 @@ class Payment(models.Model):
         ("BOOKING_TOKEN", "Booking Token"),
         ("BOOKING_EXTENSION", "Booking Extension"),
         ("PREMIUM_SUBSCRIPTION", "Premium Subscription"),
+        ("MONTHLY_RENT", "Monthly Rent"),
         ("REFUND", "Refund"),
     ]
 
@@ -38,6 +39,14 @@ class Payment(models.Model):
 
     subscription = models.ForeignKey(
         "subscriptions.OwnerSubscription",
+        on_delete=models.PROTECT,
+        related_name="payments",
+        null=True,
+        blank=True,
+    )
+
+    rent_invoice = models.ForeignKey(
+        "rent.RentInvoice",
         on_delete=models.PROTECT,
         related_name="payments",
         null=True,
@@ -83,7 +92,7 @@ class Payment(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["booking", "payment_type"],
-                condition=Q(status="PENDING"),
+                condition=Q(status="PENDING") & ~Q(payment_type="MONTHLY_RENT"),
                 name="one_pending_payment_per_booking_type",
             ),
             models.UniqueConstraint(
@@ -95,6 +104,27 @@ class Payment(models.Model):
                 fields=["subscription"],
                 condition=Q(status="PENDING", subscription__isnull=False),
                 name="one_pending_payment_per_subscription",
+            ),
+            models.UniqueConstraint(
+                fields=["rent_invoice"],
+                condition=Q(status="PENDING", rent_invoice__isnull=False),
+                name="one_pending_payment_per_rent_invoice",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(
+                        payment_type="MONTHLY_RENT",
+                        rent_invoice__isnull=False,
+                        booking__isnull=False,
+                        extension__isnull=True,
+                        subscription__isnull=True,
+                    )
+                    | (
+                        ~Q(payment_type="MONTHLY_RENT")
+                        & Q(rent_invoice__isnull=True)
+                    )
+                ),
+                name="monthly_rent_payment_has_invoice",
             ),
             models.UniqueConstraint(
                 fields=["gateway_order_id"],

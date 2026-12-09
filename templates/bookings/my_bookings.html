@@ -9,6 +9,7 @@
 
     {% for booking in bookings %}
         <article class="booking-card">
+            {% include "properties/_photo_cover.html" with photo=booking.property.primary_image alt_text=booking.property.title %}
             <h2>{{ booking.property.title }}</h2>
             <p>Move-in: {{ booking.move_in_date }}</p>
             <p>Current stay ends: {{ booking.end_date }}</p>

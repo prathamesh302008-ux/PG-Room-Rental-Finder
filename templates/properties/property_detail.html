@@ -13,15 +13,16 @@
     <p>Booking token: ₹{{ token_amount }}</p>
 
     <p>{{ property.address }}</p>
-    <p>{{ property.city }}, {{ property.state }} - {{ property.pincode }}</p>
+    <p>{{ property.city }}{% if property.district %}, {{ property.district }}{% endif %}, {{ property.state }} - {{ property.pincode }}</p>
 
     <p>Category: {{ property.get_property_type_display }}</p>
     <p>Property preference: {{ property.get_gender_display }}</p>
     <p>Available beds: {{ property.available_beds }}</p>
+    <p>Availability: {% if property.is_available and property.available_beds > 0 %}Available{% else %}Currently unavailable{% endif %}</p>
     {% if rating_average %}
-        <p>Rating: {{ rating_average|floatformat:1 }} / 5 ({{ review_count }} reviews)</p>
+        <p>Rating: ★ {{ rating_average|floatformat:1 }} / 5 ({{ review_count }} review{{ review_count|pluralize }})</p>
     {% else %}
-        <p>No customer ratings yet.</p>
+        <p>No reviews yet.</p>
     {% endif %}
 
     <h3>Facilities</h3>
@@ -35,11 +36,117 @@
         {% if property.has_power_backup %}<li>Power Backup</li>{% endif %}
     </ul>
 
-    <div class="property-images">
-        {% for image in property.images.all %}
-            <img src="{{ image.image.url }}" alt="{{ image.caption }}">
-        {% endfor %}
-    </div>
+    <section class="property-gallery" id="property-gallery" aria-label="Property photos">
+        {% with cover=property.primary_image %}
+            {% if cover %}
+                <button class="property-gallery-main" type="button" data-gallery-open aria-label="Open property photo viewer">
+                    <img
+                        data-gallery-main-image
+                        src="{{ cover.image.url }}"
+                        alt="{{ cover.caption|default:property.title }}"
+                        decoding="async"
+                        onerror="this.hidden=true; this.nextElementSibling.hidden=false;"
+                    >
+                    <div class="property-photo-fallback" hidden role="img" aria-label="Photo unavailable">
+                        <span>Photo unavailable</span>
+                    </div>
+                </button>
+                <div class="property-gallery-thumbnails" role="group" aria-label="Choose a property photo">
+                    {% for image in property.images.all %}
+                        <button
+                            class="property-gallery-thumbnail{% if image == cover %} active{% endif %}"
+                            type="button"
+                            data-gallery-thumbnail
+                            data-gallery-image="{{ image.image.url }}"
+                            data-gallery-alt="{{ image.caption|default:property.title }}"
+                            aria-pressed="{% if image == cover %}true{% else %}false{% endif %}"
+                            aria-label="Show photo {{ forloop.counter }}"
+                        >
+                            <img src="{{ image.image.url }}" alt="" loading="lazy" decoding="async">
+                        </button>
+                    {% endfor %}
+                </div>
+                <dialog class="property-lightbox" data-gallery-dialog aria-label="Property photo viewer">
+                    <button class="property-lightbox-close" type="button" data-gallery-close aria-label="Close photo viewer">Close</button>
+                    <button class="property-lightbox-arrow previous" type="button" data-gallery-previous aria-label="Previous photo">Previous</button>
+                    <img data-gallery-lightbox-image src="{{ cover.image.url }}" alt="{{ cover.caption|default:property.title }}">
+                    <button class="property-lightbox-arrow next" type="button" data-gallery-next aria-label="Next photo">Next</button>
+                </dialog>
+            {% else %}
+                {% include "properties/_photo_cover.html" with photo=cover alt_text=property.title %}
+            {% endif %}
+        {% endwith %}
+    </section>
+    {% if property.primary_image %}
+        <script>
+            (function () {
+                const thumbnails = Array.from(
+                    document.querySelectorAll("[data-gallery-thumbnail]")
+                );
+                const mainImage = document.querySelector("[data-gallery-main-image]");
+                const lightbox = document.querySelector("[data-gallery-dialog]");
+                const lightboxImage = document.querySelector("[data-gallery-lightbox-image]");
+                if (!thumbnails.length || !mainImage || !lightbox || !lightboxImage) {
+                    return;
+                }
+
+                let activeIndex = Math.max(
+                    0,
+                    thumbnails.findIndex(function (thumbnail) {
+                        return thumbnail.getAttribute("aria-pressed") === "true";
+                    })
+                );
+                function showPhoto(index) {
+                    activeIndex = (index + thumbnails.length) % thumbnails.length;
+                    const thumbnail = thumbnails[activeIndex];
+                    mainImage.src = thumbnail.dataset.galleryImage;
+                    mainImage.alt = thumbnail.dataset.galleryAlt;
+                    lightboxImage.src = thumbnail.dataset.galleryImage;
+                    lightboxImage.alt = thumbnail.dataset.galleryAlt;
+                    thumbnails.forEach(function (item, itemIndex) {
+                        const selected = itemIndex === activeIndex;
+                        item.classList.toggle("active", selected);
+                        item.setAttribute("aria-pressed", String(selected));
+                    });
+                }
+
+                thumbnails.forEach(function (thumbnail, index) {
+                    thumbnail.addEventListener("click", function () {
+                        showPhoto(index);
+                    });
+                });
+                document.querySelector("[data-gallery-open]").addEventListener(
+                    "click",
+                    function () {
+                        lightbox.showModal();
+                    }
+                );
+                document.querySelector("[data-gallery-close]").addEventListener(
+                    "click",
+                    function () {
+                        lightbox.close();
+                    }
+                );
+                document.querySelector("[data-gallery-previous]").addEventListener(
+                    "click",
+                    function () {
+                        showPhoto(activeIndex - 1);
+                    }
+                );
+                document.querySelector("[data-gallery-next]").addEventListener(
+                    "click",
+                    function () {
+                        showPhoto(activeIndex + 1);
+                    }
+                );
+                lightbox.addEventListener("click", function (event) {
+                    if (event.target === lightbox) {
+                        lightbox.close();
+                    }
+                });
+            })();
+        </script>
+    {% endif %}
 
     {% if user.is_authenticated %}
         {% if user.role == "TENANT" %}
@@ -67,12 +174,12 @@
     <h2>Customer Reviews</h2>
     {% for review in reviews %}
         <article class="booking-card">
-            <p>{{ review.rating }} / 5</p>
+            <p>★ {{ review.rating }} / 5</p>
             <p>{{ review.comment }}</p>
             <p>{{ review.tenant.username }} · {{ review.created_at|date:"M j, Y" }}</p>
         </article>
     {% empty %}
-        <p>No approved reviews have been posted yet.</p>
+        <p>No reviews yet.</p>
     {% endfor %}
     <p>Owner: {{ property.owner.get_full_name|default:property.owner.username }}</p>
     {% if property.latitude and property.longitude %}
@@ -102,6 +209,7 @@
         <div class="property-grid">
             {% for similar in similar_properties %}
                 <article class="property-card">
+                    {% include "properties/_photo_cover.html" with photo=similar.primary_image alt_text=similar.title %}
                     <h3>{{ similar.title }}</h3>
                     <p>{{ similar.city }}, {{ similar.state }}</p>
                     <p>₹{{ similar.monthly_rent }} / month</p>

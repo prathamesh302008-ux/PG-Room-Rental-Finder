@@ -5,7 +5,12 @@
 {% block content %}
 <section class="form-container">
     <h1>Request a Refund</h1>
-    <p>Booking #{{ booking.pk }} — {{ booking.tenant.username }}</p>
+    {% if payment %}
+        <p>Payment #{{ payment.pk }} — {{ payment.get_payment_type_display }} — ₹{{ payment.amount }}</p>
+        <p>Booking #{{ booking.pk }} — {{ booking.tenant.username }}</p>
+    {% else %}
+        <p>Booking #{{ booking.pk }} — {{ booking.tenant.username }}</p>
+    {% endif %}
     <p>Only refunds within the captured payment balance can be submitted.</p>
     <form method="post">
         {% csrf_token %}

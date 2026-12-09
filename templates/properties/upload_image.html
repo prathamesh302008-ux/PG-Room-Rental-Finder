@@ -7,9 +7,13 @@
 <section class="form-container">
     <h1>Upload Image - {{ property.title }}</h1>
 
+    {% if media_storage_warning %}
+        <p class="media-storage-notice" role="status">{{ media_storage_warning }}</p>
+    {% endif %}
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {{ form.as_p }}
+        <p>JPG, JPEG, PNG, or WEBP; up to 5 MB. A property can have at most 10 photos.</p>
         <button type="submit">Upload Image</button>
     </form>
 </section>

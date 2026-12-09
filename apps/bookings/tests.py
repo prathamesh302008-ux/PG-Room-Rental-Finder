@@ -26,12 +26,14 @@ class CancellationPolicyTests(TestCase):
             username="customer",
             email="customer@example.com",
             password="StrongPassword123!",
+            is_email_verified=True,
         )
         self.owner = User.objects.create_user(
             username="owner",
             email="owner@example.com",
             password="StrongPassword123!",
             role=User.Role.OWNER,
+            is_email_verified=True,
         )
         self.property = Property.objects.create(
             owner=self.owner,
@@ -125,6 +127,7 @@ class BookingExtensionTests(TestCase):
             email="extension-owner@example.com",
             password="StrongPassword123!",
             role=User.Role.OWNER,
+            is_email_verified=True,
         )
         self.property = Property.objects.create(
             owner=self.owner,

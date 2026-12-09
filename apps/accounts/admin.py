@@ -22,7 +22,6 @@ class CustomUserAdmin(UserAdmin):
         "role",
         "is_active",
         "is_staff",
-        "is_phone_verified",
         "is_email_verified",
     )
 
@@ -42,7 +41,6 @@ class CustomUserAdmin(UserAdmin):
                 "role",
                 "phone",
                 "profile_photo",
-                "is_phone_verified",
                 "is_email_verified",
                 "created_at",
                 "updated_at",
@@ -52,6 +50,8 @@ class CustomUserAdmin(UserAdmin):
 
     readonly_fields = (
         "role",
+        "is_staff",
+        "is_superuser",
         "created_at",
         "updated_at",
     )

@@ -11,6 +11,32 @@ urlpatterns = [
     path('dashboard/', views.dashboard, name='dashboard'),
     path('register/', views.register_view, name='register'),
     path('login/', views.login_view, name='login'),
+    path("login/verify/", views.login_otp_view, name="login_otp"),
+    path(
+        "login/verify/resend/",
+        views.resend_login_otp_view,
+        name="resend_login_otp",
+    ),
+    path(
+        "password/reset/",
+        views.password_reset_request_view,
+        name="password_reset_request",
+    ),
+    path(
+        "password/reset/verify/",
+        views.password_reset_otp_view,
+        name="password_reset_otp",
+    ),
+    path(
+        "password/reset/verify/resend/",
+        views.password_reset_resend_view,
+        name="password_reset_resend",
+    ),
+    path(
+        "password/reset/new/",
+        views.password_reset_new_view,
+        name="password_reset_new",
+    ),
     path('logout/', views.logout_view, name='logout'),
     path(
         "verification/email/send/",
@@ -18,19 +44,14 @@ urlpatterns = [
         name="resend_email_verification",
     ),
     path(
+        "verification/email/pending/",
+        views.verification_pending,
+        name="verification_pending",
+    ),
+    path(
         "verification/email/confirm/",
         views.verify_email,
         name="verify_email",
-    ),
-    path(
-        "verification/phone/send/",
-        views.send_phone_code,
-        name="send_phone_code",
-    ),
-    path(
-        "verification/phone/confirm/",
-        views.verify_phone_code,
-        name="verify_phone_code",
     ),
     path(
         "password/change/",

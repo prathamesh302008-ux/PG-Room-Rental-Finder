@@ -115,3 +115,12 @@ class AdminDashboardTests(TestCase):
             response,
             reverse("admin:properties_property_changelist"),
         )
+        for admin_url in (
+            "admin:properties_propertyimage_changelist",
+            "admin:properties_propertyownertransfer_changelist",
+            "admin:rent_rentinvoice_changelist",
+            "admin:rent_rentreminder_changelist",
+            "admin:core_contactsubmission_changelist",
+        ):
+            with self.subTest(admin_url=admin_url):
+                self.assertContains(response, reverse(admin_url))

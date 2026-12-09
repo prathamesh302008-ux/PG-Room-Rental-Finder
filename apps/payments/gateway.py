@@ -75,6 +75,8 @@ def create_order(payment, booking=None):
         notes["subscription_id"] = str(payment.subscription_id)
     if payment.extension_id:
         notes["extension_id"] = str(payment.extension_id)
+    if payment.rent_invoice_id:
+        notes["rent_invoice_id"] = str(payment.rent_invoice_id)
     order = _request(
         "orders",
         method="POST",
